@@ -80,6 +80,8 @@ class PropertyService:
         pets_allowed: bool | None = None,
         quiet_hours: bool | None = None,
         has_workspace: bool | None = None,
+        max_distance_minutes: int | None = None,
+        has_security: bool | None = None,
     ) -> list[PropertyResponse]:
         props = self._props.search(
             district=district,
@@ -93,6 +95,8 @@ class PropertyService:
             pets_allowed=pets_allowed,
             quiet_hours=quiet_hours,
             has_workspace=has_workspace,
+            max_distance_minutes=max_distance_minutes,
+            has_security=has_security,
         )
         return [_enrich(p, self._reviews) for p in props]
 

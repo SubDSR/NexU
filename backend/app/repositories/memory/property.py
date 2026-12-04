@@ -1,5 +1,6 @@
 from __future__ import annotations
 from app.models.property import Property
+from app.core.security_features import SECURITY_AMENITIES
 
 
 class MemoryPropertyRepository:
@@ -28,6 +29,8 @@ class MemoryPropertyRepository:
         pets_allowed: bool | None = None,
         quiet_hours: bool | None = None,
         has_workspace: bool | None = None,
+        max_distance_minutes: int | None = None,
+        has_security: bool | None = None,
     ) -> list[Property]:
         results = self.get_all_active()
 
@@ -60,6 +63,10 @@ class MemoryPropertyRepository:
             results = [p for p in results if "QUIET_HOURS" in p.amenities]
         if has_workspace is True:
             results = [p for p in results if "WORKSPACE" in p.amenities]
+        if max_distance_minutes is not None:
+            results = [p for p in results if p.distance_to_university_minutes <= max_distance_minutes]
+        if has_security is True:
+            results = [p for p in results if SECURITY_AMENITIES & set(p.amenities)]
 
         return results
 
