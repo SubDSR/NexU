@@ -27,6 +27,8 @@ class DashboardStatsResponse(BaseSchema):
     total_revenue: float
     average_rating: float
     average_ticket: float
+    total_commission: float = 0.0   # comisión de NexU (10%) sobre reservas completadas
+    net_revenue: float = 0.0        # ingresos del propietario tras la comisión
 
 
 class NotificationResponse(BaseSchema):

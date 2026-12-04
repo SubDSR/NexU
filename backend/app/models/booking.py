@@ -13,7 +13,7 @@ class Booking(BaseModel):
     duration_months: int  # 1, 2, 3, 6, 12
     resident_count: int
     price_per_month: float
-    service_fee: float    # 14% of (price_per_month × duration_months)
+    service_fee: float    # comisión de NexU (10%) pagada por el propietario; el estudiante paga total_amount
     total_amount: float
     currency: str = "PEN"
     status: str  # 'pending' | 'confirmed' | 'completed' | 'cancelled'

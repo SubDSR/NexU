@@ -1,5 +1,6 @@
 from __future__ import annotations
 from datetime import date, datetime
+from app.services.pricing import booking_amounts
 from app.repositories.base import BookingRepository, PropertyRepository, UserRepository, NotificationRepository
 from app.models.booking import Booking
 from app.models.notification import Notification
@@ -96,6 +97,10 @@ class BookingService:
                 raise bad_request("hostId no corresponde al propietario de la propiedad")
             if prop.host_id == user_id:
                 raise bad_request("No puedes reservar tu propia propiedad")
+        price = prop.price_per_month if prop is not None else req.price_per_month
+        if price is None:
+            raise bad_request("pricePerMonth es obligatorio")
+        commission, total = booking_amounts(price, req.duration_months)
         new_id = self._bookings.next_id()
         booking = Booking(
             id=new_id,
@@ -105,9 +110,9 @@ class BookingService:
             start_month=req.start_month,
             duration_months=req.duration_months,
             resident_count=req.resident_count,
-            price_per_month=req.price_per_month,
-            service_fee=req.service_fee,
-            total_amount=req.total_amount,
+            price_per_month=price,
+            service_fee=commission,
+            total_amount=total,
             currency=req.currency,
             status="pending",
             guest_message=req.guest_message,
