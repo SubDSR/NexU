@@ -51,6 +51,8 @@ export interface PropertySearchFilters {
   petsAllowed?: boolean      // true → propiedad debe tener PETS_ALLOWED en amenities
   quietHours?: boolean       // true → propiedad debe tener QUIET_HOURS en amenities
   hasWorkspace?: boolean     // true → propiedad debe tener WORKSPACE en amenities
+  maxDistanceMinutes?: number // minutos máx. a la universidad más cercana
+  hasSecurity?: boolean      // true → vigilancia 24 h, cámaras o acceso controlado
 }
 
 export interface BookingDraft {

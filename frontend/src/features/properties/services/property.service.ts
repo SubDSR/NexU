@@ -33,6 +33,8 @@ export const propertyService = {
     if (filters.petsAllowed === true)  params.set('petsAllowed', 'true')
     if (filters.quietHours === true)   params.set('quietHours', 'true')
     if (filters.hasWorkspace === true) params.set('hasWorkspace', 'true')
+    if (filters.maxDistanceMinutes != null) params.set('maxDistanceMinutes', String(filters.maxDistanceMinutes))
+    if (filters.hasSecurity === true)  params.set('hasSecurity', 'true')
     const qs = params.toString()
     return apiRequest<Property[]>(`/properties/search${qs ? `?${qs}` : ''}`)
   },
