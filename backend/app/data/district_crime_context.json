@@ -1,0 +1,308 @@
+{
+  "fuente": "SIDPOL - Ministerio del Interior (denuncias) e INEI (poblacion proyectada)",
+  "periodo": {
+    "desde": "2024-10",
+    "hasta": "2025-09"
+  },
+  "anioPoblacion": 2025,
+  "delitosIncluidos": [
+    "Contra el patrimonio",
+    "Contra la vida, el cuerpo y la salud"
+  ],
+  "distritos": {
+    "ANCON": {
+      "ubigeo": "150102",
+      "denuncias": 807,
+      "poblacion": 44956,
+      "tasaPor100Mil": 1795
+    },
+    "ATE": {
+      "ubigeo": "150103",
+      "denuncias": 7605,
+      "poblacion": 617099,
+      "tasaPor100Mil": 1232
+    },
+    "BARRANCO": {
+      "ubigeo": "150104",
+      "denuncias": 1951,
+      "poblacion": 29429,
+      "tasaPor100Mil": 6630
+    },
+    "BELLAVISTA": {
+      "ubigeo": "070102",
+      "denuncias": 907,
+      "poblacion": 74693,
+      "tasaPor100Mil": 1214
+    },
+    "BRENA": {
+      "ubigeo": "150105",
+      "denuncias": 2831,
+      "poblacion": 63038,
+      "tasaPor100Mil": 4491
+    },
+    "CALLAO": {
+      "ubigeo": "070101",
+      "denuncias": 8070,
+      "poblacion": 596190,
+      "tasaPor100Mil": 1354
+    },
+    "CARABAYLLO": {
+      "ubigeo": "150106",
+      "denuncias": 5053,
+      "poblacion": 227225,
+      "tasaPor100Mil": 2224
+    },
+    "CARMEN DE LA LEGUA REYNOSO": {
+      "ubigeo": "070103",
+      "denuncias": 290,
+      "poblacion": 33193,
+      "tasaPor100Mil": 874
+    },
+    "CHACLACAYO": {
+      "ubigeo": "150107",
+      "denuncias": 1060,
+      "poblacion": 41429,
+      "tasaPor100Mil": 2559
+    },
+    "CHORRILLOS": {
+      "ubigeo": "150108",
+      "denuncias": 4759,
+      "poblacion": 374576,
+      "tasaPor100Mil": 1271
+    },
+    "CIENEGUILLA": {
+      "ubigeo": "150109",
+      "denuncias": 520,
+      "poblacion": 18960,
+      "tasaPor100Mil": 2743
+    },
+    "COMAS": {
+      "ubigeo": "150110",
+      "denuncias": 7651,
+      "poblacion": 633491,
+      "tasaPor100Mil": 1208
+    },
+    "EL AGUSTINO": {
+      "ubigeo": "150111",
+      "denuncias": 2539,
+      "poblacion": 194463,
+      "tasaPor100Mil": 1306
+    },
+    "INDEPENDENCIA": {
+      "ubigeo": "150112",
+      "denuncias": 4774,
+      "poblacion": 235922,
+      "tasaPor100Mil": 2024
+    },
+    "JESUS MARIA": {
+      "ubigeo": "150113",
+      "denuncias": 2411,
+      "poblacion": 53816,
+      "tasaPor100Mil": 4480
+    },
+    "LA MOLINA": {
+      "ubigeo": "150114",
+      "denuncias": 2720,
+      "poblacion": 228815,
+      "tasaPor100Mil": 1189
+    },
+    "LA PERLA": {
+      "ubigeo": "070104",
+      "denuncias": 602,
+      "poblacion": 82961,
+      "tasaPor100Mil": 726
+    },
+    "LA PUNTA": {
+      "ubigeo": "070105",
+      "denuncias": 47,
+      "poblacion": 6389,
+      "tasaPor100Mil": 736
+    },
+    "LA VICTORIA": {
+      "ubigeo": "150115",
+      "denuncias": 5612,
+      "poblacion": 208786,
+      "tasaPor100Mil": 2688
+    },
+    "LIMA": {
+      "ubigeo": "150101",
+      "denuncias": 19791,
+      "poblacion": 308548,
+      "tasaPor100Mil": 6414
+    },
+    "LINCE": {
+      "ubigeo": "150116",
+      "denuncias": 2025,
+      "poblacion": 40023,
+      "tasaPor100Mil": 5060
+    },
+    "LOS OLIVOS": {
+      "ubigeo": "150117",
+      "denuncias": 6487,
+      "poblacion": 548069,
+      "tasaPor100Mil": 1184
+    },
+    "LURIGANCHO": {
+      "ubigeo": "150118",
+      "denuncias": 3585,
+      "poblacion": 174067,
+      "tasaPor100Mil": 2060
+    },
+    "LURIN": {
+      "ubigeo": "150119",
+      "denuncias": 1410,
+      "poblacion": 73163,
+      "tasaPor100Mil": 1927
+    },
+    "MAGDALENA DEL MAR": {
+      "ubigeo": "150120",
+      "denuncias": 864,
+      "poblacion": 37793,
+      "tasaPor100Mil": 2286
+    },
+    "MIRAFLORES": {
+      "ubigeo": "150122",
+      "denuncias": 6044,
+      "poblacion": 69434,
+      "tasaPor100Mil": 8705
+    },
+    "PACHACAMAC": {
+      "ubigeo": "150123",
+      "denuncias": 1264,
+      "poblacion": 50190,
+      "tasaPor100Mil": 2518
+    },
+    "PUCUSANA": {
+      "ubigeo": "150124",
+      "denuncias": 291,
+      "poblacion": 3873,
+      "tasaPor100Mil": 7514
+    },
+    "PUEBLO LIBRE": {
+      "ubigeo": "150121",
+      "denuncias": 1154,
+      "poblacion": 67126,
+      "tasaPor100Mil": 1719
+    },
+    "PUENTE PIEDRA": {
+      "ubigeo": "150125",
+      "denuncias": 4137,
+      "poblacion": 263002,
+      "tasaPor100Mil": 1573
+    },
+    "PUNTA HERMOSA": {
+      "ubigeo": "150126",
+      "denuncias": 178,
+      "poblacion": 8577,
+      "tasaPor100Mil": 2075
+    },
+    "PUNTA NEGRA": {
+      "ubigeo": "150127",
+      "denuncias": 116,
+      "poblacion": 6658,
+      "tasaPor100Mil": 1742
+    },
+    "RIMAC": {
+      "ubigeo": "150128",
+      "denuncias": 3970,
+      "poblacion": 176439,
+      "tasaPor100Mil": 2250
+    },
+    "SAN BARTOLO": {
+      "ubigeo": "150129",
+      "denuncias": 165,
+      "poblacion": 3766,
+      "tasaPor100Mil": 4381
+    },
+    "SAN BORJA": {
+      "ubigeo": "150130",
+      "denuncias": 2463,
+      "poblacion": 178234,
+      "tasaPor100Mil": 1382
+    },
+    "SAN ISIDRO": {
+      "ubigeo": "150131",
+      "denuncias": 2829,
+      "poblacion": 50216,
+      "tasaPor100Mil": 5634
+    },
+    "SAN JUAN DE LURIGANCHO": {
+      "ubigeo": "150132",
+      "denuncias": 14532,
+      "poblacion": 1319232,
+      "tasaPor100Mil": 1102
+    },
+    "SAN JUAN DE MIRAFLORES": {
+      "ubigeo": "150133",
+      "denuncias": 4316,
+      "poblacion": 539197,
+      "tasaPor100Mil": 800
+    },
+    "SAN LUIS": {
+      "ubigeo": "150134",
+      "denuncias": 1192,
+      "poblacion": 36813,
+      "tasaPor100Mil": 3238
+    },
+    "SAN MARTIN DE PORRES": {
+      "ubigeo": "150135",
+      "denuncias": 8650,
+      "poblacion": 537504,
+      "tasaPor100Mil": 1609
+    },
+    "SAN MIGUEL": {
+      "ubigeo": "150136",
+      "denuncias": 1464,
+      "poblacion": 155021,
+      "tasaPor100Mil": 944
+    },
+    "SANTA ANITA": {
+      "ubigeo": "150137",
+      "denuncias": 4937,
+      "poblacion": 219727,
+      "tasaPor100Mil": 2247
+    },
+    "SANTA MARIA DEL MAR": {
+      "ubigeo": "150138",
+      "denuncias": 17,
+      "poblacion": 375,
+      "tasaPor100Mil": 4533
+    },
+    "SANTA ROSA": {
+      "ubigeo": "150139",
+      "denuncias": 305,
+      "poblacion": 12501,
+      "tasaPor100Mil": 2440
+    },
+    "SANTIAGO DE SURCO": {
+      "ubigeo": "150140",
+      "denuncias": 7139,
+      "poblacion": 326580,
+      "tasaPor100Mil": 2186
+    },
+    "SURQUILLO": {
+      "ubigeo": "150141",
+      "denuncias": 2002,
+      "poblacion": 84100,
+      "tasaPor100Mil": 2380
+    },
+    "VENTANILLA": {
+      "ubigeo": "070106",
+      "denuncias": 1534,
+      "poblacion": 271948,
+      "tasaPor100Mil": 564
+    },
+    "VILLA EL SALVADOR": {
+      "ubigeo": "150142",
+      "denuncias": 6068,
+      "poblacion": 506664,
+      "tasaPor100Mil": 1198
+    },
+    "VILLA MARIA DEL TRIUNFO": {
+      "ubigeo": "150143",
+      "denuncias": 6689,
+      "poblacion": 450815,
+      "tasaPor100Mil": 1484
+    }
+  }
+}
