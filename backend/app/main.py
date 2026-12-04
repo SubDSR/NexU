@@ -14,6 +14,7 @@ from app.repositories.memory import (
     MemoryConversationRepository,
     MemoryAmenityRepository,
     MemoryConnectionRequestRepository,
+    MemoryFavoriteRepository,
 )
 from app.services.storage import MemoryStorageRepository
 from mock_data import (
@@ -31,6 +32,7 @@ def _init_memory_repos(app: FastAPI) -> None:
     app.state.conversation_repo = MemoryConversationRepository(CONVERSATIONS)
     app.state.amenity_repo = MemoryAmenityRepository(AMENITY_CATEGORIES)
     app.state.connection_request_repo = MemoryConnectionRequestRepository([])
+    app.state.favorite_repo = MemoryFavoriteRepository()
 
 
 def _init_sql_repos(app: FastAPI, url: str) -> None:
@@ -50,6 +52,7 @@ def _init_sql_repos(app: FastAPI, url: str) -> None:
     app.state.conversation_repo = pg.PostgresConversationRepository(engine)
     app.state.amenity_repo = pg.PostgresAmenityRepository(engine)
     app.state.connection_request_repo = pg.PostgresConnectionRequestRepository(engine)
+    app.state.favorite_repo = pg.PostgresFavoriteRepository(engine)
 
 
 @asynccontextmanager

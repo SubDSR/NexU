@@ -6,6 +6,7 @@ from app.repositories.memory.notification import MemoryNotificationRepository
 from app.repositories.memory.conversation import MemoryConversationRepository
 from app.repositories.memory.amenity import MemoryAmenityRepository
 from app.repositories.memory.connection_request import MemoryConnectionRequestRepository
+from app.repositories.memory.favorite import MemoryFavoriteRepository
 
 __all__ = [
     "MemoryUserRepository",
@@ -16,4 +17,5 @@ __all__ = [
     "MemoryConversationRepository",
     "MemoryAmenityRepository",
     "MemoryConnectionRequestRepository",
+    "MemoryFavoriteRepository",
 ]
