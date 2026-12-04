@@ -32,9 +32,10 @@ class CreateBookingRequest(BaseSchema):
     start_month: str
     duration_months: int
     resident_count: int
-    price_per_month: float
-    service_fee: float
-    total_amount: float
+    # Informativos: el servidor recalcula precio, comisión y total a partir de la propiedad.
+    price_per_month: float | None = None
+    service_fee: float | None = None
+    total_amount: float | None = None
     currency: str = "PEN"
     guest_message: str | None = None
 
