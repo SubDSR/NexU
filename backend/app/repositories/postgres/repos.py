@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import Engine, Table, func, select
 from sqlalchemy.exc import IntegrityError
 from app.db import tables as t
+from app.core.security_features import SECURITY_AMENITIES
 from app.models.amenity import Amenity, AmenityCategory
 from app.models.booking import Booking
 from app.models.connection_request import ConnectionRequest
@@ -107,6 +108,8 @@ class PostgresPropertyRepository(_Base):
         pets_allowed: bool | None = None,
         quiet_hours: bool | None = None,
         has_workspace: bool | None = None,
+        max_distance_minutes: int | None = None,
+        has_security: bool | None = None,
     ) -> list[Property]:
         c = t.properties.c
         stmt = select(t.properties).where(c.status == "active").order_by(c.id)
@@ -122,6 +125,8 @@ class PostgresPropertyRepository(_Base):
             stmt = stmt.where(c.price_per_month <= max_price_per_month)
         if capacity is not None:
             stmt = stmt.where(c.capacity >= capacity)
+        if max_distance_minutes is not None:
+            stmt = stmt.where(c.distance_to_university_minutes <= max_distance_minutes)
         if query:
             like = f"%{query}%"
             stmt = stmt.where(
@@ -140,6 +145,8 @@ class PostgresPropertyRepository(_Base):
             required.append("WORKSPACE")
         if required:
             results = [p for p in results if all(a in p.amenities for a in required)]
+        if has_security is True:
+            results = [p for p in results if SECURITY_AMENITIES & set(p.amenities)]
         return results
 
     def set_verified_host(self, host_id: int, value: bool) -> None:

@@ -23,6 +23,37 @@ def init_db(engine: Engine) -> None:
     metadata.create_all(engine)
 
 
+def sync_amenity_catalog(engine: Engine) -> int:
+    """Agrega al catálogo las amenidades nuevas de `mock_data` que falten (idempotente).
+
+    El seed solo corre con la BD vacía; esto permite que una BD ya existente reciba
+    amenidades añadidas después sin migraciones. Nunca modifica ni borra las existentes.
+    Devuelve cuántas insertó.
+    """
+    from mock_data import AMENITY_CATEGORIES
+    from app.db import tables as t
+
+    added = 0
+    with engine.begin() as conn:
+        have = {r[0] for r in conn.execute(select(t.amenities.c.id))}
+        cats = {r.title: r.position for r in conn.execute(select(t.amenity_categories))}
+        for ci, cat in enumerate(AMENITY_CATEGORIES):
+            pos = cats.get(cat.title)
+            if pos is None:
+                pos = max(cats.values(), default=-1) + 1
+                conn.execute(t.amenity_categories.insert().values(position=pos, title=cat.title))
+                cats[cat.title] = pos
+            used = [r[0] for r in conn.execute(select(t.amenities.c.position).where(t.amenities.c.category_position == pos))]
+            nxt = max(used, default=-1) + 1
+            for a in cat.amenities:
+                if a.id in have:
+                    continue
+                conn.execute(t.amenities.insert().values(category_position=pos, position=nxt, **a.model_dump()))
+                nxt += 1
+                added += 1
+    return added
+
+
 def seed_if_empty(engine: Engine) -> bool:
     """Carga los datos de `mock_data` solo si la BD está vacía. True si sembró."""
     from mock_data import (

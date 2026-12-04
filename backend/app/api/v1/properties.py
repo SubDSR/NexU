@@ -39,6 +39,8 @@ def search_properties(
     pets_allowed: bool | None = Query(None, alias="petsAllowed"),
     quiet_hours: bool | None = Query(None, alias="quietHours"),
     has_workspace: bool | None = Query(None, alias="hasWorkspace"),
+    max_distance_minutes: int | None = Query(None, alias="maxDistanceMinutes", ge=1, description="Minutos máximos a la universidad"),
+    has_security: bool | None = Query(None, alias="hasSecurity", description="Con vigilancia, cámaras o acceso controlado"),
     svc: PropertyService = Depends(_get_service),
 ) -> list[PropertyResponse]:
     return svc.search(
@@ -53,6 +55,8 @@ def search_properties(
         pets_allowed=pets_allowed,
         quiet_hours=quiet_hours,
         has_workspace=has_workspace,
+        max_distance_minutes=max_distance_minutes,
+        has_security=has_security,
     )
 
 
