@@ -171,11 +171,15 @@ Busca propiedades con filtros.
 | `minPricePerMonth` | float | Precio mínimo mensual en PEN |
 | `maxPricePerMonth` | float | Precio máximo mensual en PEN |
 | `capacity` | int | Capacidad mínima de personas |
-| `amenities` | string[] | IDs de amenities requeridos (AND lógico) |
+| `amenities` | string[] | IDs de amenities requeridos (AND lógico). Acepta `?amenities=A&amenities=B` y `?amenities=A,B` |
 | `query` | string | Busca en title, district, university, description |
 | `petsAllowed` | bool | `true` → requiere `PETS_ALLOWED` amenity |
 | `quietHours` | bool | `true` → requiere `QUIET_HOURS` amenity |
 | `hasWorkspace` | bool | `true` → requiere `WORKSPACE` amenity |
+| `maxDistanceMinutes` | int (≥ 1) | Minutos máximos a la universidad más cercana (`distanceToUniversityMinutes <= valor`) |
+| `hasSecurity` | bool | `true` → requiere al menos una medida de seguridad: `SECURITY_24H` (vigilancia 24 h), `CCTV` (cámaras) o `SECURE_ENTRANCE` (acceso controlado) |
+
+> **Sobre la seguridad:** `hasSecurity` filtra por las medidas que el propietario declara en la publicación. NexU no dispone de datos de seguridad de la zona (índices de criminalidad, etc.), por lo que no se muestra ni se filtra una «puntuación de zona».
 
 **Ejemplo:** `GET /properties/search?nearestUniversity=PUCP&maxPricePerMonth=700`
 
