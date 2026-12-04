@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { CreditCard, ShieldCheck, BadgeCheck, Lock, AlertTriangle } from 'lucide-react'
+import { ShieldCheck, BadgeCheck, Lock, AlertTriangle } from 'lucide-react'
 import { Modal } from '@/shared/components/ui/Modal'
 import { Button } from '@/shared/components/ui/Button'
-import { Input } from '@/shared/components/ui/Input'
 import { formatCurrency, formatMonths, formatYearMonth } from '@/shared/utils/formatters'
 import type { Property, BookingDraft } from '../types/property.types'
 
@@ -16,14 +15,7 @@ interface CheckoutModalProps {
   error?: string | null
 }
 
-const formatCard = (value: string) =>
-  value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim()
-
 export const CheckoutModal = ({ open, onClose, property, draft, onConfirm, loading, error }: CheckoutModalProps) => {
-  const [cardNumber, setCardNumber] = useState('')
-  const [cardName,   setCardName]   = useState('')
-  const [expiry,     setExpiry]     = useState('')
-  const [cvv,        setCvv]        = useState('')
   const [message,    setMessage]    = useState('')
 
   const subtotal   = property.pricePerMonth * draft.durationMonths
@@ -38,7 +30,7 @@ export const CheckoutModal = ({ open, onClose, property, draft, onConfirm, loadi
   return (
     <Modal open={open} onClose={onClose} title="Confirmar reserva" size="lg">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {/* Tranquilidad antes de pedir la tarjeta: es una solicitud, no un cargo */}
+        {/* Es una solicitud, no un cargo: no se piden datos de pago */}
         <div className="flex items-start gap-2.5 rounded-xl bg-secondary-50 p-3 dark:bg-secondary/10">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-secondary-600 dark:text-secondary-300" />
           <div className="text-sm">
@@ -82,53 +74,6 @@ export const CheckoutModal = ({ open, onClose, property, draft, onConfirm, loadi
         </div>
 
         <div>
-          <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-            <CreditCard className="h-4 w-4" /> Información de pago
-          </h3>
-          <div className="flex flex-col gap-3">
-            <Input
-              label="Número de tarjeta"
-              value={cardNumber}
-              onChange={e => setCardNumber(formatCard(e.target.value))}
-              placeholder="1234 5678 9012 3456"
-              inputMode="numeric"
-              autoComplete="cc-number"
-              required
-            />
-            <Input
-              label="Nombre en la tarjeta"
-              value={cardName}
-              onChange={e => setCardName(e.target.value)}
-              placeholder="MARÍA GONZÁLEZ"
-              autoComplete="cc-name"
-              required
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Vencimiento"
-                value={expiry}
-                onChange={e => setExpiry(e.target.value)}
-                placeholder="MM/AA"
-                inputMode="numeric"
-                autoComplete="cc-exp"
-                maxLength={5}
-                required
-              />
-              <Input
-                label="CVV"
-                value={cvv}
-                onChange={e => setCvv(e.target.value)}
-                placeholder="123"
-                inputMode="numeric"
-                autoComplete="cc-csc"
-                maxLength={4}
-                required
-              />
-            </div>
-          </div>
-        </div>
-
-        <div>
           <label htmlFor="checkout-message" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
             Mensaje para el propietario (opcional)
           </label>
@@ -157,7 +102,7 @@ export const CheckoutModal = ({ open, onClose, property, draft, onConfirm, loadi
         </Button>
         <p className="flex items-center justify-center gap-1.5 text-center text-xs text-gray-500 dark:text-gray-400">
           <Lock className="h-3 w-3 shrink-0" />
-          Pago simulado — no se realizan cargos reales ni se guardan tus datos.
+          Sin cargos por ahora — el pago se coordina cuando el propietario confirme.
         </p>
       </form>
     </Modal>
