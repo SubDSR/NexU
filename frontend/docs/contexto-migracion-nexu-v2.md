@@ -29,8 +29,9 @@ de alquiler turístico por noches a alquiler estudiantil por meses.
 ### Reglas vigentes para toda la migración
 
 1. **Eliminar Oracle por completo** — no se migra, se descarta.
-2. **No implementar PostgreSQL todavía** — el backend debe quedar con capa de repositorio
-   abstracta pero sin base de datos real por ahora.
+2. ~~No implementar PostgreSQL todavía~~ — **Superada (2026-12-03):** el backend ya tiene
+   repositorios SQL (PostgreSQL) además de los de memoria. Se elige con `DATABASE_URL`
+   (vacío = memoria). Ver `backend/docs/migracion-bd.md`.
 3. **Frontend independiente del backend, primero** — construido con datos mock internos.
 4. **El backend se construye después**, usando los contratos de datos que el frontend ya validó.
 5. **No hacer commits automáticos** — los agentes de IA dejan cambios en el working tree.
@@ -48,7 +49,7 @@ de alquiler turístico por noches a alquiler estudiantil por meses.
 nexu/
 ├── legacy/          ← proyecto Next.js + Oracle original (solo lectura)
 ├── frontend/        ← nuevo proyecto React + Vite (activo)
-├── backend/         ← placeholder (.gitkeep únicamente)
+├── backend/         ← API FastAPI (ver Paso 3; ya no es placeholder)
 └── README.md
 ```
 

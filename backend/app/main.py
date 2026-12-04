@@ -22,8 +22,7 @@ from mock_data import (
 )
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+def _init_memory_repos(app: FastAPI) -> None:
     app.state.user_repo = MemoryUserRepository(USERS)
     app.state.property_repo = MemoryPropertyRepository(PROPERTIES)
     app.state.booking_repo = MemoryBookingRepository(BOOKINGS)
@@ -32,8 +31,38 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.conversation_repo = MemoryConversationRepository(CONVERSATIONS)
     app.state.amenity_repo = MemoryAmenityRepository(AMENITY_CATEGORIES)
     app.state.connection_request_repo = MemoryConnectionRequestRepository([])
+
+
+def _init_sql_repos(app: FastAPI, url: str) -> None:
+    from app.db import make_engine, init_db, seed_if_empty
+    from app.repositories import postgres as pg
+
+    engine = make_engine(url)
+    init_db(engine)
+    if settings.db_seed:
+        seed_if_empty(engine)
+    app.state.db_engine = engine
+    app.state.user_repo = pg.PostgresUserRepository(engine)
+    app.state.property_repo = pg.PostgresPropertyRepository(engine)
+    app.state.booking_repo = pg.PostgresBookingRepository(engine)
+    app.state.review_repo = pg.PostgresReviewRepository(engine)
+    app.state.notification_repo = pg.PostgresNotificationRepository(engine)
+    app.state.conversation_repo = pg.PostgresConversationRepository(engine)
+    app.state.amenity_repo = pg.PostgresAmenityRepository(engine)
+    app.state.connection_request_repo = pg.PostgresConnectionRequestRepository(engine)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if settings.database_url:
+        _init_sql_repos(app, settings.database_url)
+    else:
+        _init_memory_repos(app)
     app.state.storage_repo = MemoryStorageRepository()
     yield
+    engine = getattr(app.state, "db_engine", None)
+    if engine is not None:
+        engine.dispose()
 
 
 app = FastAPI(

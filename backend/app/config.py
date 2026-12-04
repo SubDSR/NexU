@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     api_port: int = 8000
     debug: bool = True
 
+    # Vacío = repositorios en memoria (datos mock, se pierden al reiniciar).
+    # Ej.: postgresql://user:pass@localhost:5432/nexu
+    database_url: str = ""
+    # Siembra mock_data si la BD está vacía (útil en desarrollo).
+    db_seed: bool = True
+
     storage_backend: str = "memory"
 
     # ── LLM (Groq, API compatible con OpenAI) ─────────────────────────────────

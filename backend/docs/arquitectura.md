@@ -114,9 +114,11 @@ class MemoryPropertyRepository:
     # ...
 ```
 
-### Implementación futura (postgres/)
+### Implementación SQL (postgres/) — ya existe
 
-Cuando se conecte PostgreSQL, se crea `postgres/property.py`:
+`app/repositories/postgres/repos.py` implementa los 8 Protocols con SQLAlchemy Core (síncrono,
+cada método abre una transacción corta). `main.py` elige memoria o SQL según `DATABASE_URL`.
+El ejemplo siguiente (async/ORM) es el diseño original, solo ilustrativo:
 
 ```python
 class PostgresPropertyRepository:
@@ -271,7 +273,11 @@ El endpoint `POST /api/v1/properties/upload-images` no cambia.
 
 ## 10. Migración a PostgreSQL — hoja de ruta
 
-Cuando el proyecto esté listo para persistencia real:
+> **Actualización 2026-12-03:** los pasos 1–5 están hechos en versión síncrona (`sqlalchemy` +
+> `psycopg`, sin ORM models separados, `create_all` en vez de Alembic). Pendiente: paso 6
+> (Alembic). Detalle del estado real en `migracion-bd.md`.
+
+Plan original:
 
 1. Agregar `asyncpg`, `sqlalchemy[asyncio]`, `alembic` a `requirements.txt`.
 2. Crear `app/db/` con configuración de SQLAlchemy (`engine`, `session`).

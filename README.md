@@ -14,7 +14,7 @@ Plataforma para que estudiantes encuentren habitaciones y departamentos cerca de
 
 - [x] Proyecto legacy archivado en `legacy/`
 - [x] Frontend React + Vite con mock data (Paso 1 y 2 completados)
-- [x] Backend FastAPI con datos en memoria — repositorios listos para PostgreSQL
+- [x] Backend FastAPI con repositorios en memoria **y** SQL (PostgreSQL/SQLite) — se elige con `DATABASE_URL`
 - [x] Integración frontend ↔ backend (servicios conectados al API real)
 - [x] **Matching con IA** — ranking estudiante↔habitación y estudiante↔roommate con radar de compatibilidad, explicación narrativa (Groq, con fallback) y contacto entre roommates (doble opt-in)
 
