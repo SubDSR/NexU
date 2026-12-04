@@ -1,9 +1,10 @@
 from __future__ import annotations
-from datetime import date
-from app.repositories.base import BookingRepository, PropertyRepository, UserRepository
+from datetime import date, datetime
+from app.repositories.base import BookingRepository, PropertyRepository, UserRepository, NotificationRepository
 from app.models.booking import Booking
+from app.models.notification import Notification
 from app.schemas.booking import BookingResponse, CreateBookingRequest
-from app.core.exceptions import not_found, bad_request
+from app.core.exceptions import not_found, bad_request, forbidden
 
 _VALID_STATUSES = {"pending", "confirmed", "completed", "cancelled"}
 
@@ -61,10 +62,20 @@ class BookingService:
         booking_repo: BookingRepository,
         property_repo: PropertyRepository | None = None,
         user_repo: UserRepository | None = None,
+        notif_repo: NotificationRepository | None = None,
     ) -> None:
         self._bookings = booking_repo
         self._properties = property_repo
         self._users = user_repo
+        self._notifs = notif_repo
+
+    def _notify(self, user_id: int, type_: str, title: str, message: str) -> None:
+        if self._notifs is None:
+            return
+        self._notifs.create(Notification(
+            id=self._notifs.next_id(), user_id=user_id, type=type_, title=title, message=message,
+            read=False, created_at=datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+        ))
 
     def get_by_tenant(self, tenant_id: int) -> list[BookingResponse]:
         return [_to_response(b, self._properties, self._users) for b in self._bookings.get_by_tenant_id(tenant_id)]
@@ -72,7 +83,17 @@ class BookingService:
     def get_by_host(self, host_id: int) -> list[BookingResponse]:
         return [_to_response(b, self._properties, self._users) for b in self._bookings.get_by_host_id(host_id)]
 
-    def create(self, req: CreateBookingRequest) -> BookingResponse:
+    def create(self, req: CreateBookingRequest, user_id: int) -> BookingResponse:
+        if req.tenant_id != user_id:
+            raise forbidden("No puedes crear reservas a nombre de otro usuario")
+        prop = self._properties.get_by_id(req.property_id) if self._properties is not None else None
+        if self._properties is not None:
+            if prop is None:
+                raise not_found("Property", req.property_id)
+            if prop.host_id != req.host_id:
+                raise bad_request("hostId no corresponde al propietario de la propiedad")
+            if prop.host_id == user_id:
+                raise bad_request("No puedes reservar tu propia propiedad")
         new_id = self._bookings.next_id()
         booking = Booking(
             id=new_id,
@@ -86,17 +107,38 @@ class BookingService:
             service_fee=req.service_fee,
             total_amount=req.total_amount,
             currency=req.currency,
-            status="confirmed",
+            status="pending",
             guest_message=req.guest_message,
             host_note=None,
             created_at=date.today().isoformat(),
         )
         self._bookings.create(booking)
+        tenant = self._users.get_by_id(req.tenant_id) if self._users is not None else None
+        who = f"{tenant.first_name} {tenant.last_name}" if tenant else "Un estudiante"
+        title = prop.title if prop else f"la propiedad {req.property_id}"
+        self._notify(
+            req.host_id, "new_booking", "Nueva solicitud de reserva",
+            f"{who} solicita {title} por {req.duration_months} "
+            f"{'mes' if req.duration_months == 1 else 'meses'} desde {req.start_month}.",
+        )
         return _to_response(booking, self._properties, self._users)
 
-    def update_status(self, booking_id: int, status: str) -> None:
+    def update_status(self, booking_id: int, status: str, user_id: int) -> None:
         if status not in _VALID_STATUSES:
-            raise bad_request(f"status must be one of: {', '.join(_VALID_STATUSES)}")
+            raise bad_request(f"status must be one of: {', '.join(sorted(_VALID_STATUSES))}")
+        booking = self._bookings.get_by_id(booking_id)
+        if booking is None:
+            raise not_found("Booking", booking_id)
+        if user_id == booking.host_id:
+            pass  # el propietario puede mover la reserva a cualquier estado
+        elif user_id == booking.tenant_id:
+            if status != "cancelled":
+                raise forbidden("El estudiante solo puede cancelar su reserva")
+        else:
+            raise forbidden("No tienes acceso a esta reserva")
         updated = self._bookings.update_status(booking_id, status)
         if updated is None:
             raise not_found("Booking", booking_id)
+        if status == "confirmed" and user_id == booking.host_id:
+            self._notify(booking.tenant_id, "booking_confirmed", "Reserva confirmada",
+                         "El propietario confirmó tu reserva.")
