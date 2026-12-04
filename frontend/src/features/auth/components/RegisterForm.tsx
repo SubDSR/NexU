@@ -91,9 +91,9 @@ export const RegisterForm = ({ role, onChangeRole }: RegisterFormProps) => {
           className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500" required />
         <span className="text-xs leading-relaxed text-gray-500">
           Acepto los{' '}
-          <a href="#" className="font-medium text-primary hover:underline">términos y condiciones</a>
+          <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">términos y condiciones</a>
           {' '}y la{' '}
-          <a href="#" className="font-medium text-primary hover:underline">política de privacidad</a>.
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">política de privacidad</a>.
         </span>
       </label>
 
