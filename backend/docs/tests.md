@@ -16,6 +16,17 @@ pip install -r requirements-dev.txt
 
 ## Ejecutar los tests
 
+La suite corre contra cualquier backend de datos según `DATABASE_URL`:
+
+```bash
+pytest                                                          # memoria (por defecto)
+DATABASE_URL=sqlite:// pytest                                   # SQLite en memoria
+docker compose up -d db && DATABASE_URL=postgresql://nexu:nexu@localhost:5432/nexu pytest   # Postgres real
+```
+
+Los tests mutan datos: contra Postgres persistente se acumulan filas de prueba. Para un estado
+limpio: `docker compose down -v && docker compose up -d db`. Verificado en los tres modos: 163 passed.
+
 ```bash
 # Desde backend/ con el venv activo
 pytest

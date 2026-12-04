@@ -1,5 +1,36 @@
 # NexU — Migración a PostgreSQL: Esquema de Base de Datos
 
+> ## Estado (2026-12-03): ✅ Implementada, con un diseño más simple que el planeado abajo
+>
+> La capa SQL ya existe y la suite completa (163 tests) pasa contra PostgreSQL 16 real,
+> SQLite y memoria. Lo que hay en código **difiere** del plan de este documento:
+>
+> | Plan original (este doc) | Implementado |
+> |---|---|
+> | SQLAlchemy async + `asyncpg` | SQLAlchemy 2 **Core síncrono** + `psycopg` 3 (los repos y servicios son síncronos) |
+> | Alembic | `metadata.create_all()` al arrancar (`app/db/session.py`). **Alembic sigue pendiente** para producción |
+> | 13 tablas normalizadas | **10 tablas**: `property_images`, `property_amenities`, `user_preferences` y `conversation_participants` se guardan como columnas **JSONB** (`images`, `amenities`, `house_rules`, `lifestyle_preferences`, `participants`) |
+> | `SERIAL` / `TIMESTAMPTZ` | IDs asignados por la capa de servicio (`next_id()` = `max+1`) y fechas como texto, igual que los modelos de dominio |
+> | ORM models separados (`app/db/models/`) | Tablas Core en `app/db/tables.py`; los repos mapean a/desde los modelos pydantic |
+>
+> **Dónde está:** `app/db/` (tablas, engine, seed) · `app/repositories/postgres/repos.py`
+> (8 repositorios) · selección en `app/main.py` por `DATABASE_URL`.
+>
+> **Cómo usarla:**
+> ```bash
+> docker compose up -d db                      # desde la raíz del repo
+> # backend/.env
+> DATABASE_URL=postgresql://nexu:nexu@localhost:5432/nexu
+> uvicorn app.main:app --reload                # crea tablas y siembra mock_data si la BD está vacía
+> ```
+> `DATABASE_URL` vacío = repositorios en memoria. `DB_SEED=false` desactiva la siembra.
+>
+> **Deuda conocida:** (1) Alembic; (2) `next_id()` puede colisionar con escrituras
+> concurrentes → migrar a secuencias; (3) normalizar JSONB a tablas si se necesita buscar
+> por amenity/participante en SQL (hoy ese filtro se hace en Python); (4) fechas a `TIMESTAMPTZ`.
+>
+> El resto del documento es el diseño objetivo y sirve de referencia para esa evolución.
+
 *(Creado: 2026-06-29 — Documento técnico de referencia)*
 
 > Este documento describe las tablas, columnas, tipos, restricciones e índices que se crearán al migrar de la implementación en memoria a PostgreSQL. Se deriva directamente de los modelos de dominio (`app/models/`) y los contratos de API (`app/schemas/`), **no** del schema Oracle legacy.
