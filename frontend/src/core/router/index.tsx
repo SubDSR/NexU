@@ -94,7 +94,14 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
-      { path: 'admin/verifications', element: <AdminVerificationsPage /> },
+      {
+        path: 'admin/verifications',
+        element: (
+          <ProtectedRoute requiredRole="admin">
+            <AdminVerificationsPage />
+          </ProtectedRoute>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

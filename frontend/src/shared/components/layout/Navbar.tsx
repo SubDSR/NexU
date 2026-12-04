@@ -90,6 +90,12 @@ export const Navbar = () => {
                       className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700">
                       <Settings2 className="h-4 w-4 text-gray-400 dark:text-gray-500" /> Preferencias
                     </Link>
+                    {user.role === 'admin' && (
+                      <Link to="/admin/verifications" onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-primary hover:bg-primary-50 dark:hover:bg-primary/10">
+                        Revisión de verificaciones
+                      </Link>
+                    )}
                     {(user.role === 'host' || user.role === 'both') && (
                       <Link to="/host" onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-primary hover:bg-primary-50 dark:hover:bg-primary/10">

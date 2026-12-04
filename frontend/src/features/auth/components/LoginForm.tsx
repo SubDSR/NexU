@@ -23,8 +23,9 @@ export const LoginForm = () => {
     setError('')
     setLoading(true)
     try {
-      await login(email, password)
-      navigate(redirect, { replace: true })
+      const user = await login(email, password)
+      // La cuenta de administración no tiene área de estudiante ni de propietario.
+      navigate(user.role === 'admin' && redirect === '/' ? '/admin/verifications' : redirect, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al iniciar sesión')
     } finally {
