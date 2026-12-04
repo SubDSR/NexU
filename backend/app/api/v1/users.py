@@ -1,12 +1,12 @@
 from __future__ import annotations
 from fastapi import APIRouter, Depends
-from app.schemas.user import AuthUserResponse, ProfileUpdateRequest, PersonalInfoUpdateRequest, PreferencesUpdateRequest
+from app.schemas.user import PublicUserResponse, AuthUserResponse, ProfileUpdateRequest, PersonalInfoUpdateRequest, PreferencesUpdateRequest
 from app.schemas.review import NotificationResponse, ConversationResponse, MessageResponse, SendMessageRequest, ContactHostRequest
 from app.services.user import UserService
 from app.api.deps import (
-    get_user_repo, get_notification_repo, get_conversation_repo, get_property_repo, get_current_user_id,
+    get_user_repo, get_notification_repo, get_conversation_repo, get_property_repo, get_booking_repo, get_current_user_id,
 )
-from app.repositories.base import UserRepository, NotificationRepository, ConversationRepository, PropertyRepository
+from app.repositories.base import UserRepository, NotificationRepository, ConversationRepository, PropertyRepository, BookingRepository
 from app.core.exceptions import forbidden
 
 router = APIRouter(tags=["users"])
@@ -22,15 +22,16 @@ def _get_service(
     notif_repo: NotificationRepository = Depends(get_notification_repo),
     convo_repo: ConversationRepository = Depends(get_conversation_repo),
     property_repo: PropertyRepository = Depends(get_property_repo),
+    booking_repo: BookingRepository = Depends(get_booking_repo),
 ) -> UserService:
-    return UserService(user_repo, notif_repo, convo_repo, property_repo)
+    return UserService(user_repo, notif_repo, convo_repo, property_repo, booking_repo)
 
 
-@router.get("/users/{user_id}", response_model=AuthUserResponse)
+@router.get("/users/{user_id}", response_model=PublicUserResponse)
 def get_user_profile(
     user_id: int,
     svc: UserService = Depends(_get_service),
-) -> AuthUserResponse:
+) -> PublicUserResponse:
     return svc.get_public_profile(user_id)
 
 

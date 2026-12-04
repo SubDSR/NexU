@@ -1,7 +1,8 @@
 from __future__ import annotations
-from app.repositories.base import UserRepository, NotificationRepository, ConversationRepository, PropertyRepository
+from app.repositories.base import UserRepository, NotificationRepository, ConversationRepository, PropertyRepository, BookingRepository
 from app.models.user import LifestylePreferences
-from app.schemas.user import AuthUserResponse, LifestylePreferencesSchema, ProfileUpdateRequest, PersonalInfoUpdateRequest, PreferencesUpdateRequest
+from app.services.contact_guard import mask_contact
+from app.schemas.user import PublicUserResponse, AuthUserResponse, LifestylePreferencesSchema, ProfileUpdateRequest, PersonalInfoUpdateRequest, PreferencesUpdateRequest
 from app.schemas.review import NotificationResponse, ConversationResponse, MessageResponse, SendMessageRequest, ParticipantInfo
 from app.models.conversation import Conversation, Message
 from app.core.exceptions import not_found, conflict, forbidden, bad_request
@@ -16,17 +17,39 @@ class UserService:
         notif_repo: NotificationRepository,
         convo_repo: ConversationRepository,
         property_repo: PropertyRepository | None = None,
+        booking_repo: BookingRepository | None = None,
     ) -> None:
         self._users = user_repo
         self._notifs = notif_repo
         self._convos = convo_repo
         self._properties = property_repo
+        self._bookings = booking_repo
 
-    def get_public_profile(self, user_id: int) -> AuthUserResponse:
+    def get_public_profile(self, user_id: int) -> PublicUserResponse:
         user = self._users.get_by_id(user_id)
         if user is None:
             raise not_found("User", user_id)
-        return _to_auth_user(user)
+        return PublicUserResponse(
+            id=user.id, first_name=user.first_name, last_name=user.last_name, role=user.role,
+            avatar_url=user.avatar_url, bio=user.bio, created_at=user.created_at,
+        )
+
+    def _contact_unlocked(self, convo: Conversation) -> bool:
+        """Los contactos se muestran solo si no es un chat de propiedad (roommates) o si hay
+        una reserva confirmada/completada entre los dos participantes para esa propiedad."""
+        if convo.property_id is None:
+            return True
+        if self._properties is None or self._bookings is None:
+            return False
+        prop = self._properties.get_by_id(convo.property_id)
+        if prop is None or prop.host_id not in convo.participants:
+            return False
+        tenants = [p for p in convo.participants if p != prop.host_id]
+        return any(
+            b.property_id == convo.property_id and b.host_id == prop.host_id
+            and b.status in ("confirmed", "completed")
+            for t in tenants for b in self._bookings.get_by_tenant_id(t)
+        )
 
     def update_profile(self, user_id: int, req: ProfileUpdateRequest) -> AuthUserResponse:
         user = self._users.update_profile(user_id, req.first_name, req.last_name, req.phone, req.bio)
@@ -102,14 +125,20 @@ class UserService:
                         avatar_url=u.avatar_url,
                     ))
 
+            unlocked = self._contact_unlocked(c)
             result.append(ConversationResponse(
                 id=c.id,
                 participants=c.participants,
                 participants_info=participants_info,
                 property_id=c.property_id,
                 property_title=prop_title,
-                messages=[MessageResponse(id=m.id, sender_id=m.sender_id, text=m.text, created_at=m.created_at) for m in c.messages],
+                messages=[
+                    MessageResponse(id=m.id, sender_id=m.sender_id,
+                                    text=m.text if unlocked else mask_contact(m.text), created_at=m.created_at)
+                    for m in c.messages
+                ],
                 last_message_at=c.last_message_at,
+                contact_protected=not unlocked,
             ))
         return result
 
@@ -129,7 +158,8 @@ class UserService:
             created_at=now,
         )
         self._convos.add_message(conversation_id, msg)
-        return MessageResponse(id=msg.id, sender_id=msg.sender_id, text=msg.text, created_at=msg.created_at)
+        shown = msg.text if self._contact_unlocked(convo) else mask_contact(msg.text)
+        return MessageResponse(id=msg.id, sender_id=msg.sender_id, text=shown, created_at=msg.created_at)
 
     def contact_host(self, property_id: int, user_id: int, text: str) -> ConversationResponse:
         """Abre (o reutiliza) la conversación estudiante-propietario de una propiedad y envía el primer mensaje."""

@@ -54,6 +54,7 @@ class ConversationResponse(BaseSchema):
     property_title: str | None = None
     messages: list[MessageResponse]
     last_message_at: str
+    contact_protected: bool = False  # True: teléfonos/correos/enlaces ocultos hasta confirmar la reserva
 
 
 class SendMessageRequest(BaseSchema):
