@@ -7,6 +7,7 @@ import { useAuth } from '@/core/auth/useAuth'
 import { PropertyGallery } from '../components/PropertyGallery'
 import { PropertyBasicInfo } from '../components/PropertyBasicInfo'
 import { PropertyAmenities } from '../components/PropertyAmenities'
+import { DistrictContext } from '../components/DistrictContext'
 import { PropertyHouseRules } from '../components/PropertyHouseRules'
 import { PropertyReviews } from '../components/PropertyReviews'
 import { PropertyBookingCard } from '../components/PropertyBookingCard'
@@ -110,6 +111,8 @@ export const PropertyDetailPage = () => {
             <PropertyHostInfo hostId={property.hostId} propertyId={property.id} />
             <hr className="border-gray-100 dark:border-gray-800" />
             <PropertyAmenities amenities={property.amenities} />
+            <hr className="border-gray-100 dark:border-gray-800" />
+            <DistrictContext district={property.district} />
             <hr className="border-gray-100 dark:border-gray-800" />
             <PropertyHouseRules property={property} />
             <hr className="border-gray-100 dark:border-gray-800" />
