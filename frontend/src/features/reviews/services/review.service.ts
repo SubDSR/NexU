@@ -6,6 +6,13 @@ export const reviewService = {
     return apiRequest<Review[]>(`/properties/${propertyId}/reviews`)
   },
 
+  create: async (propertyId: number, bookingId: number, rating: number, comment: string): Promise<Review> => {
+    return apiRequest<Review>(`/properties/${propertyId}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify({ bookingId, rating, comment }),
+    })
+  },
+
   getByHostId: async (_hostId: number, propertyIds: number[]): Promise<Review[]> => {
     if (!propertyIds.length) return []
     return apiRequest<Review[]>(`/reviews?propertyIds=${propertyIds.join(',')}`)

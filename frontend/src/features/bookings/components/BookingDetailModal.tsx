@@ -2,6 +2,7 @@ import { Calendar, Users, MessageSquare } from 'lucide-react'
 import { Modal } from '@/shared/components/ui/Modal'
 import { BookingStatusBadge } from './BookingStatusBadge'
 import { formatCurrency, formatMonths, formatYearMonth } from '@/shared/utils/formatters'
+import { ReviewForm } from '@/features/reviews/components/ReviewForm'
 import type { Booking } from '../types/booking.types'
 
 interface BookingDetailModalProps {
@@ -77,6 +78,10 @@ export const BookingDetailModal = ({ booking, open, onClose }: BookingDetailModa
             </p>
             <p className="text-sm text-gray-700 dark:text-gray-300">{booking.guestMessage}</p>
           </div>
+        )}
+
+        {booking.status === 'completed' && (
+          <ReviewForm propertyId={booking.propertyId} bookingId={booking.id} />
         )}
 
         {booking.hostNote && (
