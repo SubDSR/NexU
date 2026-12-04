@@ -7,6 +7,7 @@ from app.repositories.postgres.repos import (
     PostgresConversationRepository,
     PostgresAmenityRepository,
     PostgresConnectionRequestRepository,
+    PostgresFavoriteRepository,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "PostgresConversationRepository",
     "PostgresAmenityRepository",
     "PostgresConnectionRequestRepository",
+    "PostgresFavoriteRepository",
 ]

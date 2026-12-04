@@ -6,7 +6,7 @@ from app.core.exceptions import unauthorized
 from app.repositories.base import (
     UserRepository, PropertyRepository, BookingRepository,
     ReviewRepository, NotificationRepository, ConversationRepository, AmenityRepository,
-    ConnectionRequestRepository,
+    ConnectionRequestRepository, FavoriteRepository,
 )
 from app.services.storage import StorageRepository
 
@@ -65,3 +65,7 @@ def get_connection_request_repo(request: Request) -> ConnectionRequestRepository
 
 def get_storage_repo(request: Request) -> StorageRepository:
     return request.app.state.storage_repo  # type: ignore[no-any-return]
+
+
+def get_favorite_repo(request: Request) -> FavoriteRepository:
+    return request.app.state.favorite_repo  # type: ignore[no-any-return]

@@ -139,3 +139,10 @@ amenities = Table(
     Column("name", String(100), nullable=False),
     Column("icon", String(40), nullable=False),
 )
+
+favorites = Table(
+    "favorites", metadata,
+    Column("user_id", Integer, ForeignKey("users.id"), primary_key=True, autoincrement=False),
+    Column("property_id", Integer, ForeignKey("properties.id"), primary_key=True, autoincrement=False),
+    Column("created_at", String(40), nullable=False),
+)

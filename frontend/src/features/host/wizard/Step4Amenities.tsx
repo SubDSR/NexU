@@ -3,7 +3,7 @@ import { StepHeader } from '@/shared/components/ui/StepHeader'
 import { WizardNav } from './WizardNav'
 import { amenityService } from '@/features/properties/services/amenity.service'
 import { cn } from '@/shared/utils/cn'
-import type { AmenityCategory } from '@/mock/amenities.mock'
+import type { AmenityCategory } from '@/features/properties/types/amenity.types'
 import type { CreatePropertyDraft } from '../types/host.types'
 
 interface StepProps {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as Icons from 'lucide-react'
 import { amenityService } from '../services/amenity.service'
-import type { AmenityCategory } from '@/mock/amenities.mock'
+import type { AmenityCategory } from '@/features/properties/types/amenity.types'
 import type { Property } from '../types/property.types'
 
 interface PropertyAmenitiesProps {
