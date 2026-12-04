@@ -3,8 +3,8 @@ from app.repositories.base import UserRepository, NotificationRepository, Conver
 from app.models.user import LifestylePreferences
 from app.schemas.user import AuthUserResponse, LifestylePreferencesSchema, ProfileUpdateRequest, PersonalInfoUpdateRequest, PreferencesUpdateRequest
 from app.schemas.review import NotificationResponse, ConversationResponse, MessageResponse, SendMessageRequest, ParticipantInfo
-from app.models.conversation import Message
-from app.core.exceptions import not_found, conflict
+from app.models.conversation import Conversation, Message
+from app.core.exceptions import not_found, conflict, forbidden, bad_request
 from app.services.auth import _to_auth_user
 from datetime import datetime, timezone
 
@@ -74,9 +74,11 @@ class UserService:
             for n in self._notifs.get_by_user_id(user_id)
         ]
 
-    def mark_notification_read(self, notification_id: int) -> None:
-        result = self._notifs.mark_read(notification_id)
-        if result is None:
+    def mark_notification_read(self, notification_id: int, user_id: int) -> None:
+        # Solo se pueden marcar las propias; una ajena responde 404 para no revelar que existe.
+        if notification_id not in {n.id for n in self._notifs.get_by_user_id(user_id)}:
+            raise not_found("Notification", notification_id)
+        if self._notifs.mark_read(notification_id) is None:
             raise not_found("Notification", notification_id)
 
     def get_conversations(self, user_id: int) -> list[ConversationResponse]:
@@ -111,16 +113,48 @@ class UserService:
             ))
         return result
 
-    def send_message(self, conversation_id: int, req: SendMessageRequest) -> MessageResponse:
+    def send_message(self, conversation_id: int, req: SendMessageRequest, user_id: int) -> MessageResponse:
         convo = self._convos.get_by_id(conversation_id)
         if convo is None:
             raise not_found("Conversation", conversation_id)
+        if user_id not in convo.participants:
+            raise forbidden("No participas en esta conversación")
+        if req.sender_id != user_id:
+            raise forbidden("senderId debe ser el usuario autenticado")
         now = datetime.now(timezone.utc).isoformat()
         msg = Message(
             id=self._convos.next_message_id(),
-            sender_id=req.sender_id,
+            sender_id=user_id,
             text=req.text,
             created_at=now,
         )
         self._convos.add_message(conversation_id, msg)
         return MessageResponse(id=msg.id, sender_id=msg.sender_id, text=msg.text, created_at=msg.created_at)
+
+    def contact_host(self, property_id: int, user_id: int, text: str) -> ConversationResponse:
+        """Abre (o reutiliza) la conversación estudiante-propietario de una propiedad y envía el primer mensaje."""
+        text = text.strip()
+        if not text:
+            raise bad_request("El mensaje no puede estar vacío")
+        prop = self._properties.get_by_id(property_id) if self._properties is not None else None
+        if prop is None:
+            raise not_found("Property", property_id)
+        if prop.host_id == user_id:
+            raise bad_request("No puedes escribirte a ti mismo")
+        now = datetime.now(timezone.utc).isoformat()
+        existing = next(
+            (c for c in self._convos.get_by_user_id(user_id)
+             if c.property_id == property_id and set(c.participants) == {user_id, prop.host_id}),
+            None,
+        )
+        msg = Message(id=self._convos.next_message_id(), sender_id=user_id, text=text, created_at=now)
+        if existing is not None:
+            convo_id = existing.id
+            self._convos.add_message(convo_id, msg)
+        else:
+            convo_id = self._convos.next_id()
+            self._convos.create(Conversation(
+                id=convo_id, participants=[user_id, prop.host_id], property_id=property_id,
+                messages=[msg], last_message_at=now,
+            ))
+        return next(c for c in self.get_conversations(user_id) if c.id == convo_id)

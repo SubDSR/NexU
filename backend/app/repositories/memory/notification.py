@@ -15,3 +15,10 @@ class MemoryNotificationRepository:
             return None
         notif.read = True  # Notification model is mutable
         return notif
+
+    def create(self, notification: Notification) -> Notification:
+        self._store[notification.id] = notification
+        return notification
+
+    def next_id(self) -> int:
+        return max(self._store.keys(), default=0) + 1

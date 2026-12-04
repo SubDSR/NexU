@@ -51,6 +51,13 @@ export const accountService = {
     })
   },
 
+  contactHost: async (propertyId: number, text: string): Promise<Conversation> => {
+    return apiRequest<Conversation>(`/properties/${propertyId}/contact`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    })
+  },
+
   getPublicProfile: async (userId: number): Promise<PublicUser> => {
     return apiRequest<PublicUser>(`/users/${userId}`)
   },

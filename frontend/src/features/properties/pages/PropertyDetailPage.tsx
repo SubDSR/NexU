@@ -111,7 +111,7 @@ export const PropertyDetailPage = () => {
           <div className="flex flex-col gap-6">
             <PropertyBasicInfo property={property} />
             <hr className="border-gray-100 dark:border-gray-800" />
-            <PropertyHostInfo hostId={property.hostId} />
+            <PropertyHostInfo hostId={property.hostId} propertyId={property.id} />
             <hr className="border-gray-100 dark:border-gray-800" />
             <PropertyAmenities amenities={property.amenities} />
             <hr className="border-gray-100 dark:border-gray-800" />

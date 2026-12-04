@@ -2,14 +2,11 @@
 Casos de uso de extremo a extremo (a nivel API), válidos en memoria, SQLite y Postgres.
 
 Cubren el recorrido real: crear cuenta -> login -> buscar -> reservar -> el propietario
-la ve -> conversación -> notificaciones. Los comportamientos que hoy NO existen o son
-inseguros se marcan `xfail` (strict) con el motivo: si alguien los corrige, el test
-pasa a XPASS y falla, avisando que hay que quitar la marca.
+la ve -> conversación -> notificaciones. También fijan las reglas de
+autorización (cada usuario solo accede a lo suyo) y las notificaciones al propietario.
 """
 from __future__ import annotations
 import time
-import pytest
-
 API = "/api/v1"
 
 
@@ -110,8 +107,9 @@ def test_flujo_completo_publicar_buscar_reservar_y_propietario_la_ve(client):
     assert r.status_code == 201, r.text
     b = r.json()
     assert b["tenantFirstName"] == "Alumno" and b["propertyTitle"] == PROP["title"]
+    assert b["status"] == "pending"
 
-    # el estudiante la ve en sus reservas
+    # el estudiante la ve en sus reservas (nace como solicitud pendiente)
     mias = client.get(f"{API}/bookings", params={"tenantId": estudiante["id"]}, headers=estudiante["h"]).json()
     assert [x["id"] for x in mias] == [b["id"]]
 
@@ -122,17 +120,18 @@ def test_flujo_completo_publicar_buscar_reservar_y_propietario_la_ve(client):
     stats = client.get(f"{API}/host/stats", params={"hostId": host["id"]}, headers=host["h"])
     assert stats.status_code == 200
 
-    # el propietario cambia el estado y el estudiante lo ve reflejado
-    assert client.patch(f"{API}/bookings/{b['id']}/status", headers=host["h"], json={"status": "completed"}).status_code == 204
+    # el propietario la confirma, el estudiante lo ve reflejado y recibe notificación
+    assert client.patch(f"{API}/bookings/{b['id']}/status", headers=host["h"], json={"status": "confirmed"}).status_code == 204
     mias = client.get(f"{API}/bookings", params={"tenantId": estudiante["id"]}, headers=estudiante["h"]).json()
-    assert mias[0]["status"] == "completed"
+    assert mias[0]["status"] == "confirmed"
+    notifs = client.get(f"{API}/users/{estudiante['id']}/notifications", headers=estudiante["h"]).json()
+    assert any(n["type"] == "booking_confirmed" for n in notifs)
     assert client.patch(f"{API}/bookings/{b['id']}/status", headers=host["h"], json={"status": "inventado"}).status_code == 400
     assert client.patch(f"{API}/bookings/999999/status", headers=host["h"], json={"status": "cancelled"}).status_code == 404
 
 
 # ── Notificaciones y mensajería ──────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="HUECO: reservar no crea notificación 'new_booking' para el propietario")
 def test_reservar_notifica_al_propietario(client):
     host = _register(client, "host", "notif")
     est = _register(client, "tenant", "notifest")
@@ -141,7 +140,8 @@ def test_reservar_notifica_al_propietario(client):
         "propertyId": prop["id"], "tenantId": est["id"], "hostId": host["id"], "startMonth": "2027-03",
         "durationMonths": 1, "residentCount": 1, "pricePerMonth": 520.0, "serviceFee": 72.8, "totalAmount": 592.8})
     notifs = client.get(f"{API}/users/{host['id']}/notifications", headers=host["h"]).json()
-    assert any(n["type"] == "new_booking" for n in notifs)
+    nb = [n for n in notifs if n["type"] == "new_booking"]
+    assert len(nb) == 1 and nb[0]["read"] is False and "Notifest" in nb[0]["message"]
 
 
 def test_notificaciones_semilla_y_marcar_leida(client, tenant_headers):
@@ -156,13 +156,32 @@ def test_notificaciones_semilla_y_marcar_leida(client, tenant_headers):
     assert client.patch(f"{API}/notifications/999999/read", headers=tenant_headers).status_code == 404
 
 
-@pytest.mark.xfail(strict=True, reason="HUECO: no existe endpoint para que un estudiante abra chat con el propietario de una propiedad")
 def test_estudiante_puede_iniciar_chat_con_propietario(client):
     host = _register(client, "host", "chathost")
     est = _register(client, "tenant", "chatest")
     prop = _publicar(client, host)
     r = client.post(f"{API}/properties/{prop['id']}/contact", headers=est["h"], json={"text": "Hola, ¿sigue disponible?"})
-    assert r.status_code == 201
+    assert r.status_code == 201, r.text
+    conv = r.json()
+    assert set(conv["participants"]) == {est["id"], host["id"]} and conv["propertyId"] == prop["id"]
+    # el propietario lo ve y responde
+    h_convs = client.get(f"{API}/users/{host['id']}/conversations", headers=host["h"]).json()
+    assert [m["text"] for c in h_convs if c["id"] == conv["id"] for m in c["messages"]] == ["Hola, ¿sigue disponible?"]
+    assert client.post(f"{API}/conversations/{conv['id']}/messages", headers=host["h"],
+                       json={"senderId": host["id"], "text": "Sí, sigue disponible"}).status_code == 201
+    # un segundo contacto reutiliza la misma conversación
+    again = client.post(f"{API}/properties/{prop['id']}/contact", headers=est["h"], json={"text": "Gracias"}).json()
+    assert again["id"] == conv["id"] and len(again["messages"]) == 3
+
+
+def test_contacto_valida_propiedad_mensaje_y_autocontacto(client):
+    host = _register(client, "host", "cvh")
+    est = _register(client, "tenant", "cve")
+    prop = _publicar(client, host)
+    assert client.post(f"{API}/properties/999999/contact", headers=est["h"], json={"text": "x"}).status_code == 404
+    assert client.post(f"{API}/properties/{prop['id']}/contact", headers=est["h"], json={"text": "   "}).status_code == 400
+    assert client.post(f"{API}/properties/{prop['id']}/contact", headers=host["h"], json={"text": "x"}).status_code == 400
+    assert client.post(f"{API}/properties/{prop['id']}/contact", json={"text": "x"}).status_code in (401, 403)
 
 
 def test_dos_usuarios_conversan_via_matching_de_roommates(client):
@@ -206,16 +225,14 @@ def test_resena_de_propiedad(client):
     assert r.status_code == 200 and len(r.json()) >= 1
 
 
-# ── Autorización (hoy NO se valida pertenencia del recurso) ──────────────────
+# ── Autorización: cada usuario solo accede a lo suyo ─────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="SEGURIDAD: se puede leer las notificaciones de otro usuario (falta validar user_id == token)")
 def test_no_se_leen_notificaciones_ajenas(client):
     a = _register(client, "tenant", "idorA")
     b = _register(client, "tenant", "idorB")
     assert client.get(f"{API}/users/{b['id']}/notifications", headers=a["h"]).status_code in (401, 403)
 
 
-@pytest.mark.xfail(strict=True, reason="SEGURIDAD: se puede reservar a nombre de otro tenantId (el body no se valida contra el token)")
 def test_no_se_reserva_a_nombre_de_otro(client):
     host = _register(client, "host", "idorH")
     atacante = _register(client, "tenant", "idorT")
@@ -227,7 +244,6 @@ def test_no_se_reserva_a_nombre_de_otro(client):
     assert r.status_code in (401, 403)
 
 
-@pytest.mark.xfail(strict=True, reason="SEGURIDAD: cualquier usuario autenticado puede cambiar el estado de una reserva ajena")
 def test_solo_el_propietario_cambia_estado_de_reserva(client):
     host = _register(client, "host", "stH")
     est = _register(client, "tenant", "stT")
@@ -240,7 +256,6 @@ def test_solo_el_propietario_cambia_estado_de_reserva(client):
                         json={"status": "cancelled"}).status_code in (401, 403)
 
 
-@pytest.mark.xfail(strict=True, reason="SEGURIDAD: se puede escribir en una conversación ajena y suplantar sender_id")
 def test_no_se_escribe_en_conversacion_ajena(client):
     a = _register(client, "tenant", "cvA")
     b = _register(client, "tenant", "cvB")
@@ -249,3 +264,51 @@ def test_no_se_escribe_en_conversacion_ajena(client):
     r = client.post(f"{API}/conversations/{conv['id']}/messages", headers=intruso["h"],
                     json={"senderId": a["id"], "text": "suplantación"})
     assert r.status_code in (401, 403)
+
+
+def test_reserva_valida_propiedad_y_propietario(client):
+    host = _register(client, "host", "vh")
+    otro = _register(client, "host", "vo")
+    est = _register(client, "tenant", "vt")
+    prop = _publicar(client, host)
+    base = {"startMonth": "2027-03", "durationMonths": 1, "residentCount": 1,
+            "pricePerMonth": 520.0, "serviceFee": 72.8, "totalAmount": 592.8}
+    assert client.post(f"{API}/bookings", headers=est["h"], json={
+        **base, "propertyId": 999999, "tenantId": est["id"], "hostId": host["id"]}).status_code == 404
+    assert client.post(f"{API}/bookings", headers=est["h"], json={
+        **base, "propertyId": prop["id"], "tenantId": est["id"], "hostId": otro["id"]}).status_code == 400
+    assert client.post(f"{API}/bookings", headers=host["h"], json={
+        **base, "propertyId": prop["id"], "tenantId": host["id"], "hostId": host["id"]}).status_code == 400
+
+
+def test_estudiante_solo_puede_cancelar_su_reserva(client):
+    host = _register(client, "host", "ch")
+    est = _register(client, "tenant", "ct")
+    prop = _publicar(client, host)
+    b = client.post(f"{API}/bookings", headers=est["h"], json={
+        "propertyId": prop["id"], "tenantId": est["id"], "hostId": host["id"], "startMonth": "2027-03",
+        "durationMonths": 1, "residentCount": 1, "pricePerMonth": 520.0, "serviceFee": 72.8, "totalAmount": 592.8}).json()
+    url = f"{API}/bookings/{b['id']}/status"
+    assert client.patch(url, headers=est["h"], json={"status": "confirmed"}).status_code == 403
+    assert client.patch(url, headers=est["h"], json={"status": "cancelled"}).status_code == 204
+
+
+def test_reservas_y_panel_ajenos_dan_403(client):
+    a = _register(client, "tenant", "oa")
+    b = _register(client, "host", "ob")
+    assert client.get(f"{API}/bookings", params={"tenantId": b["id"]}, headers=a["h"]).status_code == 403
+    assert client.get(f"{API}/bookings", params={"hostId": b["id"]}, headers=a["h"]).status_code == 403
+    assert client.get(f"{API}/host/stats", params={"hostId": b["id"]}, headers=a["h"]).status_code == 403
+
+
+def test_no_se_edita_ni_marca_leido_lo_ajeno(client):
+    a = _register(client, "tenant", "ea")
+    b = _register(client, "tenant", "eb")
+    assert client.patch(f"{API}/users/{b['id']}/profile", headers=a["h"],
+                        json={"firstName": "X", "lastName": "Y", "phone": "1", "bio": "b"}).status_code == 403
+    assert client.get(f"{API}/users/{b['id']}/conversations", headers=a["h"]).status_code == 403
+    # notificación de Carlos (semilla) no la puede marcar un usuario cualquiera
+    carlos = client.post(f"{API}/auth/login", json={"email": "carlos.mendoza@gmail.com", "password": "password123"}).json()
+    hc = {"Authorization": f"Bearer {carlos['accessToken']}"}
+    nid = client.get(f"{API}/users/{carlos['user']['id']}/notifications", headers=hc).json()[0]["id"]
+    assert client.patch(f"{API}/notifications/{nid}/read", headers=a["h"]).status_code == 404
