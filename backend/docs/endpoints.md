@@ -399,6 +399,30 @@ Reseñas de una propiedad. El reviewer's name y avatar se obtienen por JOIN.
 
 ---
 
+### POST /properties/{id}/reviews
+
+El estudiante reseña una propiedad a partir de una reserva suya **completada**. Una sola reseña por reserva.
+
+**Auth requerida:** Sí
+
+**Request body:**
+```json
+{ "bookingId": 12, "rating": 5, "comment": "Excelente cuarto, muy tranquilo" }
+```
+
+`rating` de 1 a 5; `comment` de 1 a 1000 caracteres.
+
+**Response 201:** `Review` (con nombre y avatar del autor). Crea una notificación `new_review` para el propietario.
+
+**Errores:**
+- `400 Bad Request` — la reserva no está `completed`.
+- `403 Forbidden` — la reserva no es del usuario autenticado.
+- `404 Not Found` — propiedad no encontrada, o la reserva no existe o es de otra propiedad.
+- `409 Conflict` — la reserva ya tiene una reseña.
+- `422 Unprocessable Entity` — calificación fuera de 1–5 o comentario vacío.
+
+---
+
 ### GET /reviews
 
 Reseñas de múltiples propiedades.
