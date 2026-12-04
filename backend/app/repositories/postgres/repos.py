@@ -4,8 +4,10 @@ memoria, así que servicios y routers no cambian. Cada método usa una conexión
 transacción corta.
 """
 from __future__ import annotations
+from datetime import datetime
 from typing import Any
 from sqlalchemy import Engine, Table, func, select
+from sqlalchemy.exc import IntegrityError
 from app.db import tables as t
 from app.models.amenity import Amenity, AmenityCategory
 from app.models.booking import Booking
@@ -297,3 +299,24 @@ class PostgresConnectionRequestRepository(_Base):
 
     def set_status(self, req_id: int, status: str) -> ConnectionRequest | None:
         return self.get_by_id(req_id) if self._update(req_id, {"status": status}) else None
+
+
+class PostgresFavoriteRepository(_Base):
+    table = t.favorites
+
+    def get_ids(self, user_id: int) -> list[int]:
+        stmt = (select(t.favorites.c.property_id).where(t.favorites.c.user_id == user_id)
+                .order_by(t.favorites.c.created_at, t.favorites.c.property_id))
+        return [r["property_id"] for r in self._all(stmt)]
+
+    def add(self, user_id: int, property_id: int) -> None:
+        try:
+            self._insert({"user_id": user_id, "property_id": property_id,
+                          "created_at": datetime.now().isoformat(timespec="microseconds")})
+        except IntegrityError:
+            pass  # ya era favorita: la operación es idempotente
+
+    def remove(self, user_id: int, property_id: int) -> None:
+        with self.engine.begin() as c:
+            c.execute(t.favorites.delete().where(
+                (t.favorites.c.user_id == user_id) & (t.favorites.c.property_id == property_id)))
