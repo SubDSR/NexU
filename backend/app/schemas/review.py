@@ -1,4 +1,5 @@
 from __future__ import annotations
+from pydantic import Field
 from app.schemas.common import BaseSchema
 
 
@@ -13,6 +14,12 @@ class ReviewResponse(BaseSchema):
     rating: int
     comment: str
     created_at: str
+
+
+class CreateReviewRequest(BaseSchema):
+    booking_id: int
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=1, max_length=1000)
 
 
 class DashboardStatsResponse(BaseSchema):
