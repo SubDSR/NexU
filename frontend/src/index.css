@@ -1,0 +1,54 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: #111827;
+  background-color: #ffffff;
+}
+
+:focus-visible {
+  outline: 2px solid #E8813A;
+  outline-offset: 2px;
+}
+
+/*
+ * Respeto de prefers-reduced-motion (WCAG 2.3.3).
+ * Neutraliza transiciones, animaciones y scroll suave para quienes lo piden,
+ * sin desactivar la interfaz: los cambios de estado siguen ocurriendo, pero
+ * de forma instantánea en vez de animada. Los spinners conservan su giro
+ * porque comunican progreso (indicador funcional, no decoración).
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  /* El spinner de carga sí debe seguir girando: comunica que algo pasa. */
+  .animate-spin {
+    animation-duration: 0.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+}

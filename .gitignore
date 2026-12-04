@@ -1,26 +1,57 @@
-# Node
+# ── Scratch de agentes (efímero) ──────────────
+.superpowers/
+
+# ── Dependencias ──────────────────────────────
 node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Next.js
+# ── Builds ────────────────────────────────────
 .next/
-out/
-
-# Build artifacts
-build/
 dist/
+build/
+out/
+*.egg-info/
 
-# Env
+# ── Variables de entorno (NUNCA al repo) ──────
 .env
-.env.*
+.env.local
+.env.*.local
+*.env
 
-# OS
+# ── Logs ──────────────────────────────────────
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+*.log
+
+# ── OS ────────────────────────────────────────
 .DS_Store
+Thumbs.db
 
-# Editor
+# ── Editores ──────────────────────────────────
 .vscode/
+.idea/
+*.swp
+
+# ── Configuracion local de agentes ────────────
+.opencode/
+
+# ── Python ────────────────────────────────────
+*.pyo
+.mypy_cache/
+.ruff_cache/
+
+# ── Misc ──────────────────────────────────────
+*.tsbuildinfo
+.turbo/
+
+# ── Artefactos compilados JS junto a fuentes TS ──
+frontend/src/**/*.js
+
+# ── Herramientas de agentes IA (locales) ──────
+.claude/
+.opencode/

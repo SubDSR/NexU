@@ -1,243 +1,100 @@
-# Smart 🏠
+# NexU — Plataforma de alojamiento universitario
 
-Plataforma moderna de reservas de recintos y espacios, construida con Next.js 15 y Oracle Database. Smart permite a los anfitriones gestionar sus propiedades y a los usuarios encontrar y reservar espacios de manera sencilla.
+Plataforma para que estudiantes encuentren habitaciones y departamentos cerca de sus universidades en Lima, Perú, y propietarios publiquen y gestionen sus espacios.
 
-## 🚀 Características
+## Estructura del repositorio
 
-### Para Usuarios
-- 🔍 **Búsqueda avanzada** - Encuentra recintos por ubicación, capacidad y disponibilidad
-- 📅 **Gestión de reservas** - Reserva y administra tus espacios
-- 👤 **Perfil personalizado** - Gestiona tu información personal y preferencias
-- 🗺️ **Mapas interactivos** - Visualiza ubicaciones con Leaflet
-- ⭐ **Sistema de reseñas** - Comparte tu experiencia con otros usuarios
+| Carpeta | Estado | Descripción |
+|---|---|---|
+| `legacy/` | Referencia | Proyecto original Next.js 15 + Oracle DB (solo lectura) |
+| `frontend/` | Activo | React 18 + Vite 5 + TypeScript 5 |
+| `backend/` | Activo | Python 3.13 + FastAPI 0.138 + Pydantic v2 |
 
-### Para Anfitriones
-- 🏢 **Gestión de recintos** - Publica y administra tus propiedades
-- 📊 **Dashboard analítico** - Visualiza estadísticas y rendimiento
-- 💬 **Mensajería** - Comunícate con los huéspedes
-- 📈 **Reportes** - Seguimiento de reservas y ganancias
-- ⚙️ **Configuración avanzada** - Personaliza la disponibilidad y precios
+## Estado de la migración
 
-## 🛠️ Stack Tecnológico
+- [x] Proyecto legacy archivado en `legacy/`
+- [x] Frontend React + Vite con mock data (Paso 1 y 2 completados)
+- [x] Backend FastAPI con repositorios en memoria **y** SQL (PostgreSQL/SQLite) — se elige con `DATABASE_URL`
+- [x] Integración frontend ↔ backend (servicios conectados al API real)
+- [x] **Matching con IA** — ranking estudiante↔habitación y estudiante↔roommate con radar de compatibilidad, explicación narrativa (Groq, con fallback) y contacto entre roommates (doble opt-in)
 
-- **Frontend**: Next.js 15 (App Router), React 19, TypeScript
-- **Styling**: Tailwind CSS 4
-- **UI Components**: Lucide Icons, Custom Components
-- **Database**: Oracle Database 21c
-- **ORM**: node-oracledb
-- **Authentication**: NextAuth.js 4
-- **Maps**: Leaflet + React Leaflet
-- **Development**: Turbopack, ESLint
+## Matching con IA
 
-## 📁 Estructura del Proyecto
+Funcionalidad que rankea habitaciones y roommates compatibles para cada estudiante:
 
-```
-smart/
-├── src/
-│   ├── app/                      # App Router de Next.js
-│   │   ├── (main)/              # Rutas públicas principales
-│   │   ├── account/             # Gestión de cuenta de usuario
-│   │   ├── host/                # Panel de anfitrión
-│   │   │   ├── dashboard/       # Dashboard principal
-│   │   │   ├── properties/      # Gestión de recintos
-│   │   │   ├── bookings/        # Reservas recibidas
-│   │   │   └── reviews/         # Reseñas de huéspedes
-│   │   ├── api/                 # API Routes
-│   │   │   ├── auth/            # Endpoints de autenticación
-│   │   │   └── profile/         # Endpoints de perfil
-│   │   ├── auth/                # Páginas de autenticación
-│   │   └── prototipo/           # Prototipos y demos
-│   ├── components/              # Componentes reutilizables
-│   │   ├── layout/              # Componentes de layout
-│   │   ├── profile/             # Componentes de perfil
-│   │   └── ui/                  # Componentes UI base
-│   ├── hooks/                   # Custom React Hooks
-│   │   ├── useAuth.ts           # Hook de autenticación
-│   │   ├── useProfile.ts        # Hook de gestión de perfil
-│   │   └── useProfileEditing.ts # Hook de edición de perfil
-│   ├── lib/                     # Utilidades y configuración
-│   │   └── oracle.ts            # Conexión a Oracle DB
-│   ├── services/                # Servicios y lógica de negocio
-│   │   ├── auth.service.ts      # Servicio de autenticación
-│   │   └── profile.service.ts   # Servicio de perfil
-│   ├── types/                   # Definiciones TypeScript
-│   └── util/                    # Funciones utilitarias
-├── public/                      # Archivos estáticos
-├── tailwind.config.ts           # Configuración de Tailwind
-├── next.config.ts               # Configuración de Next.js
-└── tsconfig.json                # Configuración de TypeScript
-```
+- **Scoring determinista** por dimensiones (universidad, presupuesto, ruido, estudio, etc.) con desglose para un **radar comparativo** (Recharts).
+- **Explicación en lenguaje natural** de cada match vía un LLM (Groq, API compatible con OpenAI); si no hay API key o falla, degrada a una plantilla — el matching nunca se cae.
+- **Contacto entre roommates** con doble opt-in (solicitud → aceptación) que crea una conversación in-app.
+- Endpoints: `GET /api/v1/matching/properties`, `GET /api/v1/matching/roommates`, `POST /api/v1/matching/roommates/{id}/request`, `GET /api/v1/matching/requests`, `POST /api/v1/matching/requests/{id}/accept|reject`.
 
-## 🚦 Rutas Principales
+Configuración del LLM (opcional) en `backend/.env` — ver `backend/.env.example`:
+`LLM_API_KEY_ROOMMATES` (roommates; acepta también el nombre antiguo `LLM_API_KEY`/`GROQ_API_KEY`),
+`LLM_API_KEY_ROOMS` (habitaciones; si está vacío cae a la key de roommates), `LLM_BASE_URL`
+(por defecto Groq) y `LLM_MODEL`. Cada dominio usa su propia key para repartir el rate limit de
+Groq. Sin key en un dominio, se usa la explicación por plantilla en ese dominio.
 
-### Públicas
-- `/` - Página de inicio con búsqueda
-- `/properties` - Lista de recintos disponibles
-- `/properties/[slug]` - Detalle de recinto
-- `/auth/login` - Inicio de sesión
-- `/auth/register` - Registro de usuario
+Diseño y plan de implementación: ver la tabla de [Documentación](#documentación).
 
-### Protegidas (Usuario)
-- `/account/profile` - Perfil público
-- `/account/personal-info` - Información personal
-- `/account/trips` - Historial de viajes
-- `/account/reservas` - Mis reservas
+## Levantar el proyecto
 
-### Protegidas (Anfitrión)
-- `/host/dashboard` - Dashboard principal
-- `/host/properties` - Gestión de recintos
-- `/host/bookings` - Reservas recibidas
-- `/host/reviews` - Reseñas
-- `/host/messages` - Mensajes
+### Backend
 
-## ⚙️ Setup del Proyecto
-
-### Prerrequisitos
-
-- Node.js 20+ 
-- npm o yarn
-- Oracle Database 21c (local o remoto)
-- Oracle Instant Client (para node-oracledb)
-
-### Instalación
-
-1. **Clonar el repositorio**
 ```bash
-git clone https://github.com/andremelzc/smart.git
-cd smart
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1   # Windows
+# source .venv/bin/activate    # Mac/Linux
+# source .venv/Scripts/activate #GitBash
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+# → http://localhost:8000
+# → http://localhost:8000/docs  (Swagger UI)
 ```
 
-2. **Instalar dependencias**
+### Frontend
+
 ```bash
+cd frontend
 npm install
+npm run dev
+# → http://localhost:5173
 ```
 
-3. **Configurar variables de entorno**
+> El frontend lee `VITE_API_BASE_URL` desde `frontend/.env.local`.
+> Por defecto apunta a `http://localhost:8000/api/v1`.
 
-Crea un archivo `.env.local` en la raíz del proyecto:
+## Stack técnico
 
-```env
-# Database
-ORACLE_USER=tu_usuario
-ORACLE_PASSWORD=tu_password
-ORACLE_CONNECTION_STRING=localhost:1521/XEPDB1
+**Frontend**
+- React 18, Vite 5, TypeScript 5
+- React Router v6, Zustand, Tailwind CSS 3, Leaflet
+- Autenticación con JWT (access token 30 min + refresh token 7 días)
 
-# NextAuth
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=tu_secret_key_super_segura
+**Backend**
+- FastAPI, Pydantic v2, python-jose, passlib[bcrypt]
+- Arquitectura limpia: `api/v1 → services → repositories → mock_data`
+- Repositorios en memoria, intercambiables por PostgreSQL sin cambiar la capa de servicios
+- JSON en camelCase (alias_generator de Pydantic) para compatibilidad directa con TypeScript
 
-# Application
-NODE_ENV=development
-```
+## Documentación
 
-4. **Configurar Oracle Instant Client**
+| Documento | Descripción |
+|---|---|
+| `frontend/docs/contexto-migracion-nexu-v2.md` | Contexto completo de la migración y contratos de datos |
+| `frontend/docs/integracion-backend.md` | Guía de integración frontend ↔ backend |
+| `backend/docs/arquitectura.md` | Decisiones de arquitectura del backend |
+| `backend/docs/decisiones-tecnicas.md` | Decisiones técnicas D1–D13 |
+| `backend/docs/endpoints.md` | Referencia completa de endpoints API |
+| `backend/docs/migracion-bd.md` | Esquema de tablas y plan de migración a PostgreSQL |
+| `backend/docs/comparativa-oracle-vs-postgresql.md` | Comparativa tabla por tabla: Oracle legacy vs PostgreSQL NexU v2 |
+| `docs/superpowers/specs/2026-07-02-ia-matching-design.md` | Diseño de la funcionalidad de matching con IA (habitación + roommate) |
+| `docs/superpowers/plans/2026-07-02-ia-matching.md` | Plan de implementación por fases del matching con IA |
 
-Descarga e instala Oracle Instant Client según tu sistema operativo:
-- [Oracle Instant Client Downloads](https://www.oracle.com/database/technologies/instant-client/downloads.html)
+## Levantar el proyecto legacy (solo referencia)
 
-En Windows, asegúrate de agregar el directorio al PATH.
-
-5. **Ejecutar el servidor de desarrollo**
 ```bash
+cd legacy
+npm install
+# Requiere Oracle Instant Client y variables de entorno configuradas
 npm run dev
 ```
-
-La aplicación estará disponible en [http://localhost:3000](http://localhost:3000)
-
-## 📜 Scripts Disponibles
-
-```bash
-npm run dev      # Inicia el servidor de desarrollo con Turbopack
-npm run build    # Genera el build de producción
-npm run start    # Inicia el servidor de producción
-npm run lint     # Ejecuta el linter
-```
-
-## 🔐 Autenticación
-
-La aplicación utiliza NextAuth.js con Oracle Database como proveedor de credenciales:
-
-- **Registro**: Los usuarios se registran con email y contraseña
-- **Login**: Autenticación mediante stored procedures de Oracle
-- **Roles**: Sistema de roles (user, host) para permisos diferenciados
-- **Sesiones**: Gestión de sesiones con JWT
-
-## 🗄️ Base de Datos
-
-### Stored Procedures Principales
-
-- `PKG_USUARIO.CREAR_USUARIO` - Registro de nuevos usuarios
-- `PKG_USUARIO.VALIDAR_CREDENCIALES` - Validación de login
-- `PKG_USUARIO.ACTUALIZAR_PERFIL` - Actualización de perfil
-- `PKG_USUARIO.ACTUALIZAR_AVATAR` - Actualización de imagen de perfil
-
-### Esquema Principal
-
-- `USUARIO` - Información de usuarios
-- `RECINTO` - Propiedades/espacios
-- `RESERVA` - Reservas realizadas
-- `RESENA` - Reseñas de usuarios
-- `MENSAJE` - Sistema de mensajería
-
-## 🎨 Sistema de Diseño
-
-### Paleta de Colores
-
-```css
-/* Blues */
---blue-light-50: #e6f2ff
---blue-light-500: #3b82f6
---blue-vivid-500: #2563eb
-
-/* Grays */
---gray-50: #f9fafb
---gray-500: #6b7280
---gray-900: #111827
-```
-
-### Layout Optimizado
-
-- **Navbar fijo**: Siempre visible en la parte superior
-- **Sidebar fijo**: Navegación accesible sin scroll
-- **Contenido scrollable**: Scroll independiente del sidebar
-- **Responsive**: Diseño adaptable a todos los dispositivos
-
-## 🚀 Deployment
-
-### Vercel (Recomendado)
-
-1. Conecta tu repositorio con Vercel
-2. Configura las variables de entorno
-3. Despliega automáticamente
-
-### Docker
-
-```bash
-# Construir imagen
-docker build -t smart-app .
-
-# Ejecutar contenedor
-docker run -p 3000:3000 --env-file .env.local smart-app
-```
-
-## 🤝 Contribución
-
-Las contribuciones son bienvenidas. Por favor:
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-## 📝 Licencia
-
-Este proyecto es privado y está bajo desarrollo activo.
-
-## 📞 Soporte
-
-Para preguntas o issues, por favor abre un issue en el repositorio de GitHub.
-
----
-
-Construido con Next.js y Oracle Database
