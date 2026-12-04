@@ -4,9 +4,9 @@ from app.schemas.property import PropertyResponse, CreatePropertyRequest, Upload
 from app.services.property import PropertyService
 from app.services.storage import StorageRepository
 from app.api.deps import (
-    get_property_repo, get_review_repo, get_storage_repo, get_current_user_id,
+    get_property_repo, get_review_repo, get_storage_repo, get_current_user_id, get_verification_repo,
 )
-from app.repositories.base import PropertyRepository, ReviewRepository
+from app.repositories.base import PropertyRepository, ReviewRepository, VerificationRepository
 from app.core.exceptions import not_found
 
 router = APIRouter(prefix="/properties", tags=["properties"])
@@ -16,8 +16,9 @@ host_props_router = APIRouter(tags=["properties"])
 def _get_service(
     prop_repo: PropertyRepository = Depends(get_property_repo),
     review_repo: ReviewRepository = Depends(get_review_repo),
+    verification_repo: VerificationRepository = Depends(get_verification_repo),
 ) -> PropertyService:
-    return PropertyService(prop_repo, review_repo)
+    return PropertyService(prop_repo, review_repo, verification_repo)
 
 
 @router.get("", response_model=list[PropertyResponse])

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Building2, Calendar, Star, BarChart3, ArrowLeft } from 'lucide-react'
+import { LayoutDashboard, Building2, Calendar, Star, BarChart3, ShieldCheck, ArrowLeft } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
 
 export const HostSidebar = () => {
@@ -8,6 +8,7 @@ export const HostSidebar = () => {
     { to: '/host/properties',  icon: Building2,       label: 'Propiedades' },
     { to: '/host/reservations',icon: Calendar,        label: 'Reservas' },
     { to: '/host/reviews',     icon: Star,            label: 'Reseñas' },
+    { to: '/host/verification', icon: ShieldCheck,    label: 'Verificación' },
     { to: '/host/metrics',     icon: BarChart3,       label: 'Métricas del piloto' },
   ]
 

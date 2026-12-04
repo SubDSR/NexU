@@ -146,3 +146,16 @@ favorites = Table(
     Column("property_id", Integer, ForeignKey("properties.id"), primary_key=True, autoincrement=False),
     Column("created_at", String(40), nullable=False),
 )
+
+verifications = Table(
+    "verifications", metadata, _pk(),
+    Column("user_id", Integer, ForeignKey("users.id"), nullable=False, index=True),
+    Column("property_id", Integer, ForeignKey("properties.id"), nullable=False),
+    Column("dni", String(8), nullable=False),
+    Column("evidence_url", String(500), nullable=True),
+    Column("notes", String(500), nullable=True),
+    Column("status", String(20), nullable=False, index=True),
+    Column("review_note", String(500), nullable=True),
+    Column("created_at", String(40), nullable=False),
+    Column("reviewed_at", String(40), nullable=True),
+)

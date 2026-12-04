@@ -1,12 +1,14 @@
 from __future__ import annotations
-from fastapi import Depends, Request
+import hmac
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.core.security import verify_access_token, verify_refresh_token
-from app.core.exceptions import unauthorized
+from app.config import settings
+from app.core.exceptions import unauthorized, forbidden
 from app.repositories.base import (
     UserRepository, PropertyRepository, BookingRepository,
     ReviewRepository, NotificationRepository, ConversationRepository, AmenityRepository,
-    ConnectionRequestRepository, FavoriteRepository,
+    ConnectionRequestRepository, FavoriteRepository, VerificationRepository,
 )
 from app.services.storage import StorageRepository
 
@@ -69,3 +71,16 @@ def get_storage_repo(request: Request) -> StorageRepository:
 
 def get_favorite_repo(request: Request) -> FavoriteRepository:
     return request.app.state.favorite_repo  # type: ignore[no-any-return]
+
+
+def get_verification_repo(request: Request) -> VerificationRepository:
+    return request.app.state.verification_repo  # type: ignore[no-any-return]
+
+
+def require_admin(x_admin_key: str | None = Header(default=None)) -> None:
+    """Panel interno del equipo: clave en el entorno (ADMIN_API_KEY). Vacía = deshabilitado."""
+    expected = settings.admin_api_key
+    if not expected:
+        raise forbidden("El panel de administración está deshabilitado")
+    if x_admin_key is None or not hmac.compare_digest(x_admin_key.encode(), expected.encode()):
+        raise forbidden("Clave de administración inválida")
