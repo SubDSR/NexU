@@ -38,6 +38,8 @@ import { HostReservationsPage } from '@/features/host/pages/HostReservationsPage
 import { HostReviewsPage } from '@/features/reviews/pages/HostReviewsPage'
 import { NewPropertyWizard } from '@/features/host/wizard/NewPropertyWizard'
 import { PilotMetricsPage } from '@/features/metrics/pages/PilotMetricsPage'
+import { HostVerificationPage } from '@/features/verification/pages/HostVerificationPage'
+import { AdminVerificationsPage } from '@/features/verification/pages/AdminVerificationsPage'
 
 const NotFoundPage = () => (
   <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
@@ -92,6 +94,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
+      { path: 'admin/verifications', element: <AdminVerificationsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -108,6 +111,7 @@ export const router = createBrowserRouter([
       { path: 'reservations', element: <HostReservationsPage /> },
       { path: 'reviews', element: <HostReviewsPage /> },
       { path: 'metrics', element: <PilotMetricsPage /> },
+      { path: 'verification', element: <HostVerificationPage /> },
       { path: 'new-property', element: <NewPropertyWizard /> },
     ],
   },
