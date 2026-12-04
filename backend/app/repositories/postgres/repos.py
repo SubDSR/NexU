@@ -147,6 +147,9 @@ class PostgresPropertyRepository(_Base):
 class PostgresBookingRepository(_Base):
     table = t.bookings
 
+    def get_all(self) -> list[Booking]:
+        return [Booking(**r) for r in self._all(select(t.bookings).order_by(t.bookings.c.id))]
+
     def get_by_tenant_id(self, tenant_id: int) -> list[Booking]:
         stmt = select(t.bookings).where(t.bookings.c.tenant_id == tenant_id).order_by(t.bookings.c.id)
         return [Booking(**r) for r in self._all(stmt)]
@@ -220,6 +223,9 @@ class PostgresConversationRepository(_Base):
                 Message(id=m["id"], sender_id=m["sender_id"], text=m["text"], created_at=m["created_at"])
             )
         return [Conversation(messages=by_conv[r["id"]], **r) for r in rows]
+
+    def get_all(self) -> list[Conversation]:
+        return self._hydrate(self._all(select(t.conversations).order_by(t.conversations.c.id)))
 
     def get_by_user_id(self, user_id: int) -> list[Conversation]:
         # `participants` es JSON: el filtro se hace en Python (portable entre motores).
