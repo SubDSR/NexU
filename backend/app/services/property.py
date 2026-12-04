@@ -1,6 +1,6 @@
 from __future__ import annotations
 from datetime import date
-from app.repositories.base import PropertyRepository, ReviewRepository
+from app.repositories.base import PropertyRepository, ReviewRepository, VerificationRepository
 from app.models.property import Property
 from app.schemas.property import PropertyResponse, CreatePropertyRequest
 
@@ -45,9 +45,15 @@ def _enrich(prop: Property, review_repo: ReviewRepository) -> PropertyResponse:
 
 
 class PropertyService:
-    def __init__(self, prop_repo: PropertyRepository, review_repo: ReviewRepository) -> None:
+    def __init__(
+        self,
+        prop_repo: PropertyRepository,
+        review_repo: ReviewRepository,
+        verification_repo: VerificationRepository | None = None,
+    ) -> None:
         self._props = prop_repo
         self._reviews = review_repo
+        self._verifications = verification_repo
 
     def get_all(self) -> list[PropertyResponse]:
         return [_enrich(p, self._reviews) for p in self._props.get_all_active()]
@@ -119,7 +125,8 @@ class PropertyService:
             house_rules=req.house_rules,
             status="active",
             availability_status=req.availability_status,
-            verified_host=False,
+            # Un propietario ya verificado publica propiedades con el sello desde el inicio.
+            verified_host=bool(self._verifications and self._verifications.has_approved(host_id)),
             nearest_university=req.nearest_university,
             distance_to_university_minutes=req.distance_to_university_minutes,
             created_at=date.today().isoformat(),

@@ -17,6 +17,7 @@ from app.models.notification import Notification
 from app.models.property import Property
 from app.models.review import Review
 from app.models.user import LifestylePreferences, User
+from app.models.verification import Verification
 
 
 class _Base:
@@ -140,6 +141,10 @@ class PostgresPropertyRepository(_Base):
         if required:
             results = [p for p in results if all(a in p.amenities for a in required)]
         return results
+
+    def set_verified_host(self, host_id: int, value: bool) -> None:
+        with self.engine.begin() as c:
+            c.execute(t.properties.update().where(t.properties.c.host_id == host_id).values(verified_host=value))
 
     def create(self, prop: Property) -> Property:
         self._insert(prop.model_dump())
@@ -320,3 +325,34 @@ class PostgresFavoriteRepository(_Base):
         with self.engine.begin() as c:
             c.execute(t.favorites.delete().where(
                 (t.favorites.c.user_id == user_id) & (t.favorites.c.property_id == property_id)))
+
+
+class PostgresVerificationRepository(_Base):
+    table = t.verifications
+
+    def create(self, verification: Verification) -> Verification:
+        self._insert(verification.model_dump())
+        return verification
+
+    def get_by_id(self, verification_id: int) -> Verification | None:
+        row = self._one(select(t.verifications).where(t.verifications.c.id == verification_id))
+        return Verification(**row) if row else None
+
+    def get_by_user_id(self, user_id: int) -> list[Verification]:
+        stmt = select(t.verifications).where(t.verifications.c.user_id == user_id).order_by(t.verifications.c.id)
+        return [Verification(**r) for r in self._all(stmt)]
+
+    def get_by_status(self, status: str | None) -> list[Verification]:
+        stmt = select(t.verifications).order_by(t.verifications.c.created_at, t.verifications.c.id)
+        if status is not None:
+            stmt = stmt.where(t.verifications.c.status == status)
+        return [Verification(**r) for r in self._all(stmt)]
+
+    def has_approved(self, user_id: int) -> bool:
+        stmt = select(t.verifications.c.id).where(
+            (t.verifications.c.user_id == user_id) & (t.verifications.c.status == "approved")).limit(1)
+        return self._one(stmt) is not None
+
+    def set_decision(self, verification_id: int, status: str, review_note: str | None, reviewed_at: str) -> Verification | None:
+        ok = self._update(verification_id, {"status": status, "review_note": review_note, "reviewed_at": reviewed_at})
+        return self.get_by_id(verification_id) if ok else None
