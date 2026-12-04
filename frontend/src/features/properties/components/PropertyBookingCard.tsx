@@ -30,8 +30,7 @@ export const PropertyBookingCard = ({ property, onBook, bare = false }: Property
   const [residents,      setResidents]      = useState(1)
 
   const subtotal   = property.pricePerMonth * durationMonths
-  const serviceFee = Math.round(subtotal * 0.14)
-  const total      = subtotal + serviceFee
+  const total      = subtotal // sin comisión para el estudiante
 
   const isUnavailable = property.availabilityStatus === 'unavailable'
   const isReserved    = property.availabilityStatus === 'reserved'
@@ -123,12 +122,12 @@ export const PropertyBookingCard = ({ property, onBook, bare = false }: Property
           <span>{formatCurrency(subtotal)}</span>
         </div>
         <div className="flex justify-between text-gray-600 dark:text-gray-400">
-          <span>Tarifa de servicio</span>
-          <span>{formatCurrency(serviceFee)}</span>
+          <span>Comisión para estudiantes</span>
+          <span className="font-medium text-green-600">Gratis</span>
         </div>
         <hr className="border-gray-100 dark:border-gray-700" />
         <div className="flex justify-between font-semibold text-gray-900 dark:text-white">
-          <span>Total estimado</span>
+          <span>Total a pagar</span>
           <span>{formatCurrency(total)}</span>
         </div>
       </div>

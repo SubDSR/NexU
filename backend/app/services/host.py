@@ -24,6 +24,7 @@ class HostService:
         completed = [b for b in bookings if b.status == "completed"]
 
         total_revenue = sum(b.total_amount for b in completed)
+        total_commission = round(sum(b.service_fee for b in completed), 2)
         average_ticket = total_revenue / len(completed) if completed else 0.0
 
         host_props = self._props.get_by_host_id(host_id)
@@ -36,6 +37,8 @@ class HostService:
             total_revenue=total_revenue,
             average_rating=avg_rating,
             average_ticket=round(average_ticket, 2),
+            total_commission=total_commission,
+            net_revenue=round(total_revenue - total_commission, 2),
         )
 
     def get_recent_activity(self, host_id: int, limit: int = 4) -> list[BookingResponse]:

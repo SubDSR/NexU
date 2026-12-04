@@ -1,6 +1,7 @@
 export { ReviewCard } from './components/ReviewCard'
 export { ReviewStats } from './components/ReviewStats'
 export { StarRating } from './components/StarRating'
+export { ReviewForm } from './components/ReviewForm'
 export { HostReviewsPage } from './pages/HostReviewsPage'
 export { reviewService } from './services/review.service'
 export type { Review } from './types/review.types'

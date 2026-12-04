@@ -1,4 +1,5 @@
 from __future__ import annotations
+from pydantic import Field
 from app.schemas.common import BaseSchema
 
 
@@ -15,11 +16,19 @@ class ReviewResponse(BaseSchema):
     created_at: str
 
 
+class CreateReviewRequest(BaseSchema):
+    booking_id: int
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=1, max_length=1000)
+
+
 class DashboardStatsResponse(BaseSchema):
     total_bookings: int
     total_revenue: float
     average_rating: float
     average_ticket: float
+    total_commission: float = 0.0   # comisión de NexU (10%) sobre reservas completadas
+    net_revenue: float = 0.0        # ingresos del propietario tras la comisión
 
 
 class NotificationResponse(BaseSchema):

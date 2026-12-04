@@ -326,17 +326,16 @@ Crea una nueva reserva.
   "startMonth": "2026-08",
   "durationMonths": 3,
   "residentCount": 1,
-  "pricePerMonth": 550.0,
-  "serviceFee": 231.0,
-  "totalAmount": 1881.0,
   "currency": "PEN",
   "guestMessage": "Hola, soy estudiante..."
 }
 ```
 
-> `serviceFee = pricePerMonth × durationMonths × 0.14`
-> `totalAmount = pricePerMonth × durationMonths + serviceFee`
-> El frontend calcula estos valores antes de enviar.
+**Modelo de ingresos:** el estudiante no paga comisión; el propietario paga a NexU una comisión única del 10% por reserva concretada. El servidor calcula los montos a partir del precio de la propiedad y **ignora** `pricePerMonth`, `serviceFee` y `totalAmount` si el cliente los envía (son opcionales):
+
+> `totalAmount = pricePerMonth × durationMonths` (lo que paga el estudiante)
+> `serviceFee = totalAmount × 0.10` (comisión de NexU, a cargo del propietario)
+> El propietario recibe `totalAmount − serviceFee`.
 
 **Response 201:** `Booking` con `status: "pending"` (es una solicitud: el propietario debe confirmarla). Crea una notificación `new_booking` para el propietario.
 
@@ -399,6 +398,30 @@ Reseñas de una propiedad. El reviewer's name y avatar se obtienen por JOIN.
 
 ---
 
+### POST /properties/{id}/reviews
+
+El estudiante reseña una propiedad a partir de una reserva suya **completada**. Una sola reseña por reserva.
+
+**Auth requerida:** Sí
+
+**Request body:**
+```json
+{ "bookingId": 12, "rating": 5, "comment": "Excelente cuarto, muy tranquilo" }
+```
+
+`rating` de 1 a 5; `comment` de 1 a 1000 caracteres.
+
+**Response 201:** `Review` (con nombre y avatar del autor). Crea una notificación `new_review` para el propietario.
+
+**Errores:**
+- `400 Bad Request` — la reserva no está `completed`.
+- `403 Forbidden` — la reserva no es del usuario autenticado.
+- `404 Not Found` — propiedad no encontrada, o la reserva no existe o es de otra propiedad.
+- `409 Conflict` — la reserva ya tiene una reseña.
+- `422 Unprocessable Entity` — calificación fuera de 1–5 o comentario vacío.
+
+---
+
 ### GET /reviews
 
 Reseñas de múltiples propiedades.
@@ -431,7 +454,9 @@ Estadísticas del panel de propietario.
   "totalBookings": 3,
   "totalRevenue": 15624.0,
   "averageRating": 4.7,
-  "averageTicket": 5208.0
+  "averageTicket": 5208.0,
+  "totalCommission": 1562.4,
+  "netRevenue": 14061.6
 }
 ```
 
@@ -439,6 +464,7 @@ Estadísticas del panel de propietario.
 > `totalRevenue`: suma de `totalAmount` de reservas `completed`
 > `averageRating`: promedio de todas las reviews de propiedades del host
 > `averageTicket`: `totalRevenue / completedBookings`
+> `totalCommission`: suma de `serviceFee` (10%) de las reservas completadas · `netRevenue`: `totalRevenue − totalCommission`
 
 ---
 

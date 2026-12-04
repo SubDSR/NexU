@@ -17,8 +17,8 @@ const AVAILABILITY_OPTIONS: { value: CreatePropertyDraft['availabilityStatus']; 
 ]
 
 export const Step8Price = ({ draft, update, onNext, onPrev }: StepProps) => {
-  const serviceFee = Math.round(draft.pricePerMonth * 0.14)
-  const tenantPays = draft.pricePerMonth + serviceFee
+  const commission = Math.round(draft.pricePerMonth * 0.10)
+  const youReceive = draft.pricePerMonth - commission
 
   return (
     <div>
@@ -46,14 +46,15 @@ export const Step8Price = ({ draft, update, onNext, onPrev }: StepProps) => {
             <span>{formatCurrency(draft.pricePerMonth)}</span>
           </div>
           <div className="flex justify-between text-gray-500">
-            <span>Tarifa de servicio (14%)</span>
-            <span>{formatCurrency(serviceFee)}</span>
+            <span>Comisión NexU (10%, solo si se concreta)</span>
+            <span>− {formatCurrency(commission)}</span>
           </div>
           <hr className="my-2 border-gray-100" />
           <div className="flex justify-between font-semibold text-gray-900">
-            <span>El estudiante paga</span>
-            <span>{formatCurrency(tenantPays)}</span>
+            <span>Recibes por mes</span>
+            <span>{formatCurrency(youReceive)}</span>
           </div>
+          <p className="mt-1 text-xs text-gray-400">El estudiante paga el precio publicado, sin recargos.</p>
         </div>
       </div>
 

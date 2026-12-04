@@ -81,12 +81,12 @@ export const ReservationDetailPanel = ({ booking, onClose, onUpdateStatus }: Res
           <span>{formatCurrency(booking.pricePerMonth * booking.durationMonths)}</span>
         </div>
         <div className="flex justify-between text-gray-600 dark:text-gray-400">
-          <span>Tarifa de servicio</span>
-          <span>{formatCurrency(booking.serviceFee)}</span>
+          <span>Comisión NexU (10%)</span>
+          <span>− {formatCurrency(booking.serviceFee)}</span>
         </div>
         <div className="flex justify-between font-bold text-gray-900 dark:text-white">
-          <span>Total</span>
-          <span>{formatCurrency(booking.totalAmount)}</span>
+          <span>Recibirás</span>
+          <span>{formatCurrency(booking.totalAmount - booking.serviceFee)}</span>
         </div>
       </div>
 

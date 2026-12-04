@@ -15,8 +15,8 @@ export const DashboardStats = ({ stats }: DashboardStatsProps) => {
       color: 'bg-primary-50 text-primary-600',
     },
     {
-      label: 'Ingresos totales',
-      value: formatCurrency(stats.totalRevenue),
+      label: 'Ingresos netos',
+      value: formatCurrency(stats.netRevenue),
       icon: DollarSign,
       color: 'bg-green-50 text-green-600',
     },
