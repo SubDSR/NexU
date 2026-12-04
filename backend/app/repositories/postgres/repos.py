@@ -199,6 +199,11 @@ class PostgresNotificationRepository(_Base):
         return Notification(**row) if row else None
 
 
+    def create(self, notification: Notification) -> Notification:
+        self._insert(notification.model_dump())
+        return notification
+
+
 class PostgresConversationRepository(_Base):
     table = t.conversations
 
