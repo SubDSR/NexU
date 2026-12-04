@@ -46,10 +46,13 @@ python -m venv .venv
 # source .venv/bin/activate    # Mac/Linux
 # source .venv/Scripts/activate #GitBash
 pip install -r requirements.txt
+cp .env.example .env         # desarrollo local (trae DEBUG=true)
 uvicorn app.main:app --reload
 # → http://localhost:8000
 # → http://localhost:8000/docs  (Swagger UI)
 ```
+
+> **Seguridad:** `SECRET_KEY` firma las sesiones (JWT). Con `DEBUG=false` (el valor por defecto) la API **no arranca** si la clave es la de ejemplo, está vacía o tiene menos de 32 caracteres. Genera una con `python -c "import secrets; print(secrets.token_hex(32))"`. `DEBUG=true` solo en desarrollo local: tolera la clave de ejemplo y avisa en el log.
 
 ### Frontend
 
