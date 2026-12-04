@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexu
+      POSTGRES_PASSWORD: nexu
+      POSTGRES_DB: nexu
+    ports:
+      - "5432:5432"
+    volumes:
+      - nexu_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexu"]
+      interval: 5s
+      retries: 10
+volumes:
+  nexu_pg:
