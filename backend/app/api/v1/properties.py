@@ -50,7 +50,8 @@ def search_properties(
         min_price_per_month=min_price_per_month,
         max_price_per_month=max_price_per_month,
         capacity=capacity,
-        amenities=amenities,
+        # Acepta ?amenities=A&amenities=B y también ?amenities=A,B (como lo envía el frontend).
+        amenities=[a.strip() for item in (amenities or []) for a in item.split(",") if a.strip()] or None,
         query=query,
         pets_allowed=pets_allowed,
         quiet_hours=quiet_hours,
