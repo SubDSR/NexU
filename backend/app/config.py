@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 MIN_SECRET_KEY_LENGTH = 32
-MIN_ADMIN_KEY_LENGTH = 24
+MIN_ADMIN_PASSWORD_LENGTH = 12
 INSECURE_SECRET_KEYS = {
     "dev-insecure-secret-change-in-production",
     "cambia-esto-por-un-secreto-seguro-de-64-hex-chars",
@@ -36,8 +36,10 @@ class Settings(BaseSettings):
 
     storage_backend: str = "memory"
 
-    # Clave del panel interno (revisión de verificaciones). Vacía = panel deshabilitado.
-    admin_api_key: str = ""
+    # Cuenta de administrador (revisión de verificaciones). Se crea al arrancar si no existe.
+    # Ambas vacías = no se crea ninguna. Nunca se promueve a un usuario ya registrado.
+    admin_email: str = ""
+    admin_password: str = ""
 
     # ── LLM (Groq, API compatible con OpenAI) ─────────────────────────────────
     # Dos API keys independientes para repartir el rate limit de Groq entre los
@@ -60,9 +62,11 @@ class Settings(BaseSettings):
     llm_model: str = "llama-3.1-8b-instant"
 
     @model_validator(mode="after")
-    def _validate_admin_key(self) -> "Settings":
-        if self.admin_api_key and len(self.admin_api_key) < MIN_ADMIN_KEY_LENGTH:
-            raise ValueError(f"ADMIN_API_KEY debe tener al menos {MIN_ADMIN_KEY_LENGTH} caracteres (o dejarse vacía para deshabilitar el panel).")
+    def _validate_admin_account(self) -> "Settings":
+        if bool(self.admin_email) != bool(self.admin_password):
+            raise ValueError("ADMIN_EMAIL y ADMIN_PASSWORD deben definirse juntos (o ambos vacíos).")
+        if self.admin_password and len(self.admin_password) < MIN_ADMIN_PASSWORD_LENGTH:
+            raise ValueError(f"ADMIN_PASSWORD debe tener al menos {MIN_ADMIN_PASSWORD_LENGTH} caracteres.")
         return self
 
     @model_validator(mode="after")

@@ -54,6 +54,8 @@ uvicorn app.main:app --reload
 
 > **Seguridad:** `SECRET_KEY` firma las sesiones (JWT). Con `DEBUG=false` (el valor por defecto) la API **no arranca** si la clave es la de ejemplo, está vacía o tiene menos de 32 caracteres. Genera una con `python -c "import secrets; print(secrets.token_hex(32))"`. `DEBUG=true` solo en desarrollo local: tolera la clave de ejemplo y avisa en el log.
 
+> **Cuenta de administrador:** define `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mín. 12 caracteres) en `backend/.env` y la API la crea al arrancar. Con ella se revisan las verificaciones de propietarios en `/admin/verifications`. No hay un admin por defecto.
+
 ### Frontend
 
 ```bash

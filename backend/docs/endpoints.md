@@ -774,7 +774,9 @@ Solicitudes del usuario autenticado, de la más reciente a la más antigua. `sta
 
 ### PATCH /admin/verifications/{id}
 
-Panel interno del equipo. **No usa el JWT de usuario**: se autentica con la cabecera `X-Admin-Key`, que debe coincidir con `ADMIN_API_KEY` del entorno (mínimo 24 caracteres). Si `ADMIN_API_KEY` está vacía el panel queda deshabilitado (todo responde `403`). Frontend: `/admin/verifications`.
+Panel interno del equipo. Requiere iniciar sesión con la **cuenta de administrador** (rol `admin`): cualquier otro usuario recibe `403`. El rol se lee de la base de datos en cada petición. Frontend: `/admin/verifications` (el admin entra ahí directamente tras el login).
+
+**Cuenta de administrador:** se crea al arrancar la API a partir de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres; ambas o ninguna). Es idempotente (no pisa la contraseña de un admin existente) y **nunca promueve** a un usuario ya registrado con ese correo. No se puede crear un admin por `POST /auth/register` ni cambiar el rol desde el perfil.
 
 `GET` devuelve el DNI completo, el nombre y el correo del propietario. `PATCH` recibe:
 

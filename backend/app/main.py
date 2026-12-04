@@ -18,6 +18,7 @@ from app.repositories.memory import (
     MemoryVerificationRepository,
 )
 from app.services.storage import MemoryStorageRepository
+from app.services.admin_bootstrap import ensure_admin
 from mock_data import (
     USERS, PROPERTIES, BOOKINGS, REVIEWS,
     NOTIFICATIONS, CONVERSATIONS, AMENITY_CATEGORIES,
@@ -65,6 +66,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     else:
         _init_memory_repos(app)
     app.state.storage_repo = MemoryStorageRepository()
+    ensure_admin(app.state.user_repo, settings.admin_email, settings.admin_password)
     yield
     engine = getattr(app.state, "db_engine", None)
     if engine is not None:
