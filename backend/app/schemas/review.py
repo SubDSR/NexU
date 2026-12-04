@@ -59,3 +59,7 @@ class ConversationResponse(BaseSchema):
 class SendMessageRequest(BaseSchema):
     sender_id: int
     text: str
+
+
+class ContactHostRequest(BaseSchema):
+    text: str
