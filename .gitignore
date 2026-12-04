@@ -51,3 +51,7 @@ Thumbs.db
 
 # ── Artefactos compilados JS junto a fuentes TS ──
 frontend/src/**/*.js
+
+# ── Herramientas de agentes IA (locales) ──────
+.claude/
+.opencode/
