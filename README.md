@@ -65,6 +65,7 @@ npm run dev
 # → http://localhost:5173
 ```
 
+> `VITE_CONTACT_EMAIL` (opcional) define el correo de contacto que aparece en Términos, Privacidad y el pie; sin él no se muestra ninguno. Los textos legales están en `frontend/src/features/legal` y deben ser revisados por un abogado antes de lanzar.
 > El frontend lee `VITE_API_BASE_URL` desde `frontend/.env.local`.
 > Por defecto apunta a `http://localhost:8000/api/v1`.
 

@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
+import { CONTACT_EMAIL } from '@/features/legal/legal.config'
 import { Navbar } from './Navbar'
 import { MobileBottomNav } from './MobileBottomNav'
 
@@ -11,9 +12,11 @@ const Footer = () => (
         </div>
         <p className="text-sm text-secondary-200">© 2026 NexU. Plataforma de alojamiento universitario en Perú.</p>
         <div className="flex gap-5 text-sm text-secondary-300">
-          <a href="#" className="transition-colors hover:text-primary">Privacidad</a>
-          <a href="#" className="transition-colors hover:text-primary">Términos</a>
-          <a href="#" className="transition-colors hover:text-primary">Soporte</a>
+          <Link to="/privacy" className="transition-colors hover:text-primary">Privacidad</Link>
+          <Link to="/terms" className="transition-colors hover:text-primary">Términos</Link>
+          {CONTACT_EMAIL && (
+            <a href={`mailto:${CONTACT_EMAIL}`} className="transition-colors hover:text-primary">Soporte</a>
+          )}
         </div>
       </div>
     </div>
