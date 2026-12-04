@@ -719,3 +719,31 @@ Verificación de estado del servidor.
 ```json
 { "status": "ok", "version": "1.0.0" }
 ```
+
+---
+
+## Métricas
+
+### GET /metrics/pilot
+
+Métricas agregadas del piloto (RF07): cuartos verificados y conversión de chats a reservas cerradas. Solo datos agregados, sin información personal.
+
+**Auth requerida:** Sí
+
+**Response 200:**
+```json
+{
+  "activeRooms": 8,
+  "verifiedRooms": 6,
+  "verifiedRate": 0.75,
+  "chatsStarted": 12,
+  "chatsConverted": 3,
+  "conversionRate": 0.25,
+  "closedBookings": 3,
+  "commissionEarned": 1080.0
+}
+```
+
+> `chatsStarted`: pares estudiante–propiedad con un chat iniciado (los chats entre roommates no cuentan; contactar varias veces la misma propiedad cuenta una vez).
+> `chatsConverted`: de esos pares, los que tienen una reserva `confirmed` o `completed`.
+> `commissionEarned`: suma de `serviceFee` (10%) de reservas `completed`.
