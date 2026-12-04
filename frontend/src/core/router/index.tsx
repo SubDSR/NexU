@@ -37,6 +37,7 @@ import { HostPropertiesPage } from '@/features/host/pages/HostPropertiesPage'
 import { HostReservationsPage } from '@/features/host/pages/HostReservationsPage'
 import { HostReviewsPage } from '@/features/reviews/pages/HostReviewsPage'
 import { NewPropertyWizard } from '@/features/host/wizard/NewPropertyWizard'
+import { PilotMetricsPage } from '@/features/metrics/pages/PilotMetricsPage'
 
 const NotFoundPage = () => (
   <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
@@ -106,6 +107,7 @@ export const router = createBrowserRouter([
       { path: 'properties', element: <HostPropertiesPage /> },
       { path: 'reservations', element: <HostReservationsPage /> },
       { path: 'reviews', element: <HostReviewsPage /> },
+      { path: 'metrics', element: <PilotMetricsPage /> },
       { path: 'new-property', element: <NewPropertyWizard /> },
     ],
   },
