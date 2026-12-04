@@ -123,6 +123,38 @@ Devuelve el usuario autenticado actual.
 
 ---
 
+## Districts
+
+### GET /districts/{name}/crime-context
+
+Denuncias registradas en un distrito de Lima Metropolitana o el Callao. **Informativo**: no es un indicador de riesgo ni de la seguridad de una propiedad, y por eso no hay ranking, nivel ni filtro de búsqueda asociado.
+
+**Auth requerida:** No
+
+El nombre ignora mayúsculas y tildes (`Jesús María` = `JESUS MARIA`); `Cercado de Lima` equivale a `Lima`.
+
+**Response 200:**
+
+```json
+{
+  "district": "Miraflores",
+  "reportedRate": 8705,
+  "reportedCount": 6044,
+  "population": 69434,
+  "populationYear": 2025,
+  "periodFrom": "2024-10",
+  "periodTo": "2025-09",
+  "includedCrimes": ["Contra el patrimonio", "Contra la vida, el cuerpo y la salud"],
+  "source": "SIDPOL - Ministerio del Interior (denuncias) e INEI (poblacion proyectada)"
+}
+```
+
+`reportedRate` son denuncias por 100 mil habitantes en los últimos 12 meses de la base. **404** si no hay dato para el distrito.
+
+**Límites del dato:** las denuncias se registran donde ocurre el hecho, no donde vive la persona (los distritos comerciales o turísticos salen inflados) y donde se denuncia menos aparecen menos. La población es una proyección del INEI. La tabla se regenera con `python scripts/build_district_context.py <SIDPOL.xlsx> <poblacion_inei.htm>` (las fuentes están enlazadas en el script y no se versionan).
+
+---
+
 ## Properties
 
 ### GET /properties
