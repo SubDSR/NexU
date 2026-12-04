@@ -722,6 +722,32 @@ Verificación de estado del servidor.
 
 ---
 
+## Favoritos
+
+Los favoritos pertenecen a la cuenta del usuario autenticado (tabla `favorites`). Todos los endpoints requieren sesión.
+
+### GET /favorites
+
+**Response 200:** `number[]` — IDs de propiedades favoritas, en el orden en que se agregaron.
+
+### PUT /favorites/{propertyId}
+
+Agrega la propiedad a favoritos. Es idempotente.
+
+**Response 204:** sin contenido.
+
+**Errores:** `404 Not Found` — la propiedad no existe.
+
+### DELETE /favorites/{propertyId}
+
+Quita la propiedad de favoritos. Si no estaba, no falla.
+
+**Response 204:** sin contenido.
+
+> El frontend guarda los favoritos en el navegador mientras no hay sesión y los sube a la cuenta al iniciar sesión.
+
+---
+
 ## Métricas
 
 ### GET /metrics/pilot
