@@ -10,6 +10,9 @@ class MemoryConversationRepository:
             default=0,
         )
 
+    def get_all(self) -> list[Conversation]:
+        return list(self._store.values())
+
     def get_by_user_id(self, user_id: int) -> list[Conversation]:
         return [c for c in self._store.values() if user_id in c.participants]
 

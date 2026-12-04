@@ -6,6 +6,9 @@ class MemoryBookingRepository:
     def __init__(self, seed: list[Booking]) -> None:
         self._store: dict[int, Booking] = {b.id: b for b in seed}
 
+    def get_all(self) -> list[Booking]:
+        return list(self._store.values())
+
     def get_by_tenant_id(self, tenant_id: int) -> list[Booking]:
         return [b for b in self._store.values() if b.tenant_id == tenant_id]
 
