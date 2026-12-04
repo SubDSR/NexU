@@ -1,5 +1,5 @@
 import { apiRequest } from '@/core/http/client'
-import type { AmenityCategory } from '@/mock/amenities.mock'
+import type { AmenityCategory } from '@/features/properties/types/amenity.types'
 
 let _cache: AmenityCategory[] | null = null
 
