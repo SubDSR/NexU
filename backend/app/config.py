@@ -1,6 +1,15 @@
 from __future__ import annotations
-from pydantic import Field, AliasChoices
+import logging
+from pydantic import Field, AliasChoices, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+MIN_SECRET_KEY_LENGTH = 32
+INSECURE_SECRET_KEYS = {
+    "dev-insecure-secret-change-in-production",
+    "cambia-esto-por-un-secreto-seguro-de-64-hex-chars",
+    "changeme", "secret", "change-me",
+}
 
 
 class Settings(BaseSettings):
@@ -15,7 +24,8 @@ class Settings(BaseSettings):
 
     api_host: str = "0.0.0.0"
     api_port: int = 8000
-    debug: bool = True
+    # Producción por defecto: sin DEBUG=true, la app exige una SECRET_KEY propia y segura.
+    debug: bool = False
 
     # Vacío = repositorios en memoria (datos mock, se pierden al reiniciar).
     # Ej.: postgresql://user:pass@localhost:5432/nexu
@@ -44,6 +54,29 @@ class Settings(BaseSettings):
     )
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_model: str = "llama-3.1-8b-instant"
+
+    @model_validator(mode="after")
+    def _validate_secret_key(self) -> "Settings":
+        """La clave firma los JWT: con una conocida, cualquiera puede forjar sesiones.
+
+        Fuera de desarrollo (DEBUG=false) la app no arranca con una clave de ejemplo,
+        vacía o corta. En desarrollo solo avisa.
+        """
+        problem = None
+        if self.secret_key in INSECURE_SECRET_KEYS or not self.secret_key.strip():
+            problem = "es un valor de ejemplo o está vacía"
+        elif len(self.secret_key) < MIN_SECRET_KEY_LENGTH:
+            problem = f"tiene menos de {MIN_SECRET_KEY_LENGTH} caracteres"
+        if problem is None:
+            return self
+        if self.debug:
+            logging.getLogger("nexu.config").warning(
+                "SECRET_KEY insegura (%s). Se tolera solo porque DEBUG=true; no la uses en producción.", problem)
+            return self
+        raise ValueError(
+            f"SECRET_KEY {problem}. Define una propia (mínimo {MIN_SECRET_KEY_LENGTH} caracteres), por ejemplo: "
+            'python -c "import secrets; print(secrets.token_hex(32))" — o usa DEBUG=true solo en desarrollo local.'
+        )
 
     @property
     def cors_origins_list(self) -> list[str]:
