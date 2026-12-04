@@ -55,7 +55,7 @@ class TestCreateBooking:
         assert r.status_code == 201
         b = r.json()
         assert b["id"] > 0
-        assert b["status"] == "confirmed"
+        assert b["status"] == "pending"  # solicitud: el propietario debe confirmar
         assert b["propertyId"] == NEW_BOOKING_PAYLOAD["propertyId"]
         assert b["tenantId"] == NEW_BOOKING_PAYLOAD["tenantId"]
 

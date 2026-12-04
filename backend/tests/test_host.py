@@ -35,8 +35,13 @@ class TestHostStats:
         r = client.get("/api/v1/host/stats", headers=host_headers)
         assert r.status_code == 422
 
-    def test_stats_host_with_no_bookings(self, client: TestClient, host_headers: dict):
-        r = client.get("/api/v1/host/stats?hostId=9999", headers=host_headers)
+    def test_stats_of_another_host_is_forbidden(self, client: TestClient, host_headers: dict):
+        assert client.get("/api/v1/host/stats?hostId=9999", headers=host_headers).status_code == 403
+
+    def test_stats_host_with_no_bookings(self, client: TestClient):
+        from tests.test_flujos_e2e import _register
+        h = _register(client, "host", "sinreservas")
+        r = client.get(f"/api/v1/host/stats?hostId={h['id']}", headers=h["h"])
         assert r.status_code == 200
         stats = r.json()
         assert stats["totalBookings"] == 0
@@ -68,7 +73,12 @@ class TestHostActivity:
         r = client.get("/api/v1/host/activity", headers=host_headers)
         assert r.status_code == 422
 
-    def test_activity_host_no_bookings(self, client: TestClient, host_headers: dict):
-        r = client.get("/api/v1/host/activity?hostId=9999", headers=host_headers)
+    def test_activity_of_another_host_is_forbidden(self, client: TestClient, host_headers: dict):
+        assert client.get("/api/v1/host/activity?hostId=9999", headers=host_headers).status_code == 403
+
+    def test_activity_host_no_bookings(self, client: TestClient):
+        from tests.test_flujos_e2e import _register
+        h = _register(client, "host", "sinactividad")
+        r = client.get(f"/api/v1/host/activity?hostId={h['id']}", headers=h["h"])
         assert r.status_code == 200
         assert r.json() == []
