@@ -30,7 +30,9 @@ def _to_response(
         if tenant is not None:
             tenant_first_name = tenant.first_name
             tenant_last_name = tenant.last_name
-            tenant_email = tenant.email
+            # Contacto protegido: el correo solo se revela con la reserva confirmada/completada.
+            if b.status in ("confirmed", "completed"):
+                tenant_email = tenant.email
 
     return BookingResponse(
         id=b.id,
