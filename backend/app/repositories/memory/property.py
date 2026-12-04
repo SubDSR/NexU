@@ -63,6 +63,11 @@ class MemoryPropertyRepository:
 
         return results
 
+    def set_verified_host(self, host_id: int, value: bool) -> None:
+        for pid, p in list(self._store.items()):
+            if p.host_id == host_id:
+                self._store[pid] = p.model_copy(update={"verified_host": value})
+
     def create(self, prop: Property) -> Property:
         self._store[prop.id] = prop
         return prop

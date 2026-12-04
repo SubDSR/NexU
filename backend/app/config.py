@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 MIN_SECRET_KEY_LENGTH = 32
+MIN_ADMIN_KEY_LENGTH = 24
 INSECURE_SECRET_KEYS = {
     "dev-insecure-secret-change-in-production",
     "cambia-esto-por-un-secreto-seguro-de-64-hex-chars",
@@ -35,6 +36,9 @@ class Settings(BaseSettings):
 
     storage_backend: str = "memory"
 
+    # Clave del panel interno (revisión de verificaciones). Vacía = panel deshabilitado.
+    admin_api_key: str = ""
+
     # ── LLM (Groq, API compatible con OpenAI) ─────────────────────────────────
     # Dos API keys independientes para repartir el rate limit de Groq entre los
     # dos dominios de matching:
@@ -54,6 +58,12 @@ class Settings(BaseSettings):
     )
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_model: str = "llama-3.1-8b-instant"
+
+    @model_validator(mode="after")
+    def _validate_admin_key(self) -> "Settings":
+        if self.admin_api_key and len(self.admin_api_key) < MIN_ADMIN_KEY_LENGTH:
+            raise ValueError(f"ADMIN_API_KEY debe tener al menos {MIN_ADMIN_KEY_LENGTH} caracteres (o dejarse vacía para deshabilitar el panel).")
+        return self
 
     @model_validator(mode="after")
     def _validate_secret_key(self) -> "Settings":

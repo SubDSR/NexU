@@ -748,6 +748,47 @@ Quita la propiedad de favoritos. Si no estaba, no falla.
 
 ---
 
+## Verificación de propietarios
+
+El propietario solicita verificar su identidad (DNI) y una de sus propiedades; el equipo de NexU revisa la solicitud **a mano**. Al aprobarla, todas sus propiedades (y las que publique después) muestran `verifiedHost: true`. La revisión no usa servicios de identidad externos (RENIEC) ni documentos subidos: el DNI se contrasta manualmente y la evidencia es un enlace opcional.
+
+### POST /verifications
+
+**Auth requerida:** Sí (rol `host` o `both`)
+
+```json
+{ "dni": "12345678", "propertyId": 9, "evidenceUrl": "https://…", "notes": "Partida registral" }
+```
+
+`dni`: exactamente 8 dígitos. `evidenceUrl`: opcional, solo `http(s)`.
+
+**Response 201:** `Verification` con `status: "pending"`. El DNI se devuelve enmascarado (`dniMasked: "••••5678"`).
+
+**Errores:** `403` (no es propietario o la propiedad es de otro), `404` (propiedad inexistente), `409` (ya verificado o ya hay una solicitud en revisión), `422` (DNI o enlace inválidos).
+
+### GET /verifications/me
+
+Solicitudes del usuario autenticado, de la más reciente a la más antigua. `status`: `pending` | `approved` | `rejected`; si fue rechazada, `reviewNote` explica el motivo y el propietario puede volver a solicitar.
+
+### GET /admin/verifications?status=pending
+
+### PATCH /admin/verifications/{id}
+
+Panel interno del equipo. **No usa el JWT de usuario**: se autentica con la cabecera `X-Admin-Key`, que debe coincidir con `ADMIN_API_KEY` del entorno (mínimo 24 caracteres). Si `ADMIN_API_KEY` está vacía el panel queda deshabilitado (todo responde `403`). Frontend: `/admin/verifications`.
+
+`GET` devuelve el DNI completo, el nombre y el correo del propietario. `PATCH` recibe:
+
+```json
+{ "decision": "approved" }
+{ "decision": "rejected", "note": "El DNI no coincide con el titular" }
+```
+
+Rechazar exige `note`. Una solicitud solo se resuelve una vez (`409` si ya fue resuelta). Ambas decisiones notifican al propietario (`verification_approved` / `verification_rejected`).
+
+> **Datos sensibles:** el DNI se guarda en la tabla `verifications` y solo lo expone el panel de revisión; nunca aparece en el perfil público, en las propiedades ni en `/auth/me`.
+
+---
+
 ## Métricas
 
 ### GET /metrics/pilot
