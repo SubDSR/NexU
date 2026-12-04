@@ -125,8 +125,8 @@ export const PropertyDetailPage = () => {
         </div>
       </div>
 
-      {/* Footer sticky — solo móvil */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-gray-200 bg-white px-5 py-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] dark:border-gray-700 dark:bg-gray-900 lg:hidden">
+      {/* Footer sticky — solo móvil. bottom-12 en <md para quedar sobre el bottom nav (h-12); md–lg no tiene bottom nav */}
+      <div className="fixed bottom-12 md:bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-gray-200 bg-white px-5 py-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] dark:border-gray-700 dark:bg-gray-900 lg:hidden">
         <div>
           <p className="text-xs text-gray-500 dark:text-gray-400">por mes</p>
           <span className="text-xl font-bold text-gray-900 dark:text-white">{formatCurrency(property.pricePerMonth)}</span>
