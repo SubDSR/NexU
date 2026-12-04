@@ -16,7 +16,7 @@ export interface AuthUser {
   email: string
   firstName: string
   lastName: string
-  role: 'tenant' | 'host' | 'both'
+  role: 'tenant' | 'host' | 'both' | 'admin'
   avatarUrl: string
   phone: string
   bio: string

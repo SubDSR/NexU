@@ -1,16 +1,22 @@
 """Verificación de propietarios: solicitud (DNI + propiedad) y revisión del equipo."""
 from __future__ import annotations
 import pytest
-from app.config import settings
+from app.main import app
+from app.services.admin_bootstrap import ensure_admin
 from tests.test_flujos_e2e import API, _register, _publicar
 
-ADMIN_KEY = "clave-de-prueba-de-administracion-123"
-ADMIN = {"X-Admin-Key": ADMIN_KEY}
+ADMIN_EMAIL = "admin.pruebas@nexu.pe"
+ADMIN_PASSWORD = "Admin-de-pruebas-123"
 
 
-@pytest.fixture(autouse=True)
-def _admin_key(monkeypatch):
-    monkeypatch.setattr(settings, "admin_api_key", ADMIN_KEY)
+@pytest.fixture(scope="module")
+def ADMIN(client):
+    """Cabeceras de la cuenta admin, creada con el mismo mecanismo que usa el arranque."""
+    ensure_admin(app.state.user_repo, ADMIN_EMAIL, ADMIN_PASSWORD)
+    r = client.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["role"] == "admin"
+    return {"Authorization": f"Bearer {r.json()['accessToken']}"}
 
 
 def _solicitar(client, host, prop, dni="12345678", **extra):
@@ -22,7 +28,7 @@ def _verificado(client, p):
     return client.get(f"{API}/properties/{p['id']}").json()["verifiedHost"]
 
 
-def test_flujo_completo_solicitud_y_aprobacion(client):
+def test_flujo_completo_solicitud_y_aprobacion(client, ADMIN):
     host = _register(client, "host", "vf1")
     prop = _publicar(client, host)
     assert _verificado(client, prop) is False
@@ -51,7 +57,7 @@ def test_flujo_completo_solicitud_y_aprobacion(client):
     assert _solicitar(client, host, prop).status_code == 409
 
 
-def test_rechazo_exige_motivo_y_permite_reintentar(client):
+def test_rechazo_exige_motivo_y_permite_reintentar(client, ADMIN):
     host = _register(client, "host", "vf2")
     prop = _publicar(client, host)
     v = _solicitar(client, host, prop).json()
@@ -66,7 +72,7 @@ def test_rechazo_exige_motivo_y_permite_reintentar(client):
     assert _solicitar(client, host, prop, dni="87654321").status_code == 201
 
 
-def test_una_solicitud_pendiente_a_la_vez_y_resolucion_unica(client):
+def test_una_solicitud_pendiente_a_la_vez_y_resolucion_unica(client, ADMIN):
     host = _register(client, "host", "vf3")
     prop = _publicar(client, host)
     v = _solicitar(client, host, prop).json()
@@ -99,21 +105,16 @@ def test_el_dni_no_se_expone_en_endpoints_publicos(client):
         assert "11223344" not in client.get(url, headers=host["h"]).text
 
 
-def test_panel_admin_protegido_por_clave(client, monkeypatch):
-    assert client.get(f"{API}/admin/verifications").status_code == 403
-    assert client.get(f"{API}/admin/verifications", headers={"X-Admin-Key": "otra-clave"}).status_code == 403
-    host = _register(client, "host", "vf7")
-    assert client.get(f"{API}/admin/verifications", headers=host["h"]).status_code == 403  # un JWT no basta
+def test_panel_admin_solo_para_cuentas_admin(client, ADMIN):
+    assert client.get(f"{API}/admin/verifications").status_code in (401, 403)          # sin sesión
+    assert client.patch(f"{API}/admin/verifications/1", json={"decision": "approved"}).status_code in (401, 403)
+    host, est = _register(client, "host", "vf7"), _register(client, "tenant", "vf7e")
+    for u in (host, est):                                                               # usuarios normales
+        assert client.get(f"{API}/admin/verifications", headers=u["h"]).status_code == 403
+        assert client.patch(f"{API}/admin/verifications/1", headers=u["h"], json={"decision": "approved"}).status_code == 403
+    assert client.get(f"{API}/admin/verifications", headers=ADMIN).status_code == 200
     assert client.get(f"{API}/admin/verifications", params={"status": "otro"}, headers=ADMIN).status_code == 400
-    # sin clave configurada el panel queda deshabilitado, aunque envíen una
-    monkeypatch.setattr(settings, "admin_api_key", "")
-    assert client.get(f"{API}/admin/verifications", headers={"X-Admin-Key": ""}).status_code == 403
-    assert client.patch(f"{API}/admin/verifications/1", headers={"X-Admin-Key": ""},
-                        json={"decision": "approved"}).status_code == 403
 
 
-def test_clave_de_admin_corta_se_rechaza_al_configurar():
-    from pydantic import ValidationError
-    from app.config import Settings
-    with pytest.raises(ValidationError, match="ADMIN_API_KEY"):
-        Settings(_env_file=None, debug=True, admin_api_key="corta")
+def test_la_clave_de_admin_de_antes_ya_no_da_acceso(client):
+    assert client.get(f"{API}/admin/verifications", headers={"X-Admin-Key": "lo-que-sea"}).status_code in (401, 403)

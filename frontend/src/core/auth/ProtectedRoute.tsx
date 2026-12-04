@@ -5,7 +5,7 @@ import { Spinner } from '@/shared/components/ui/Spinner'
 
 interface ProtectedRouteProps {
   children: ReactNode
-  requiredRole?: 'host' | 'tenant' | 'both'
+  requiredRole?: 'host' | 'tenant' | 'both' | 'admin'
 }
 
 export const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
@@ -26,6 +26,12 @@ export const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) 
 
   if (requiredRole && user) {
     const role = user.role
+    if (requiredRole === 'admin' && role !== 'admin') {
+      return <Navigate to="/" replace />
+    }
+    if (role === 'admin' && requiredRole !== 'admin') {
+      return <Navigate to="/admin/verifications" replace />
+    }
     if (requiredRole === 'host' && role === 'tenant') {
       return <Navigate to="/" replace />
     }

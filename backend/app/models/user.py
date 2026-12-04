@@ -24,7 +24,7 @@ class User(BaseModel):
     hashed_password: str
     first_name: str
     last_name: str
-    role: str  # 'tenant' | 'host' | 'both'
+    role: str  # 'tenant' | 'host' | 'both' | 'admin' (este último solo por ADMIN_EMAIL)
     avatar_url: str
     phone: str
     bio: str
