@@ -58,6 +58,9 @@ AMENITY_CATEGORIES: list[AmenityCategory] = [
         amenities=[
             Amenity(id="SMOKE_DETECTOR", name="Detector de humo", icon="AlertTriangle"),
             Amenity(id="CO_DETECTOR", name="Detector de CO", icon="Shield"),
+            Amenity(id="SECURITY_24H", name="Vigilancia 24 horas", icon="ShieldCheck"),
+            Amenity(id="CCTV", name="Cámaras de seguridad", icon="Camera"),
+            Amenity(id="SECURE_ENTRANCE", name="Acceso controlado", icon="Lock"),
             Amenity(id="WHEELCHAIR_ACCESSIBLE", name="Acceso para sillas de ruedas", icon="Accessibility"),
         ],
     ),

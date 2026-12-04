@@ -10,7 +10,8 @@ export interface AdvancedFilterValues {
   bathrooms:        number | null
   nearUniversity:   string
   district:         string
-  travelTime:       number
+  travelTime:       number | null   // minutos máx. a la universidad; null = sin límite
+  secureOnly:       boolean         // solo propiedades con vigilancia, cámaras o acceso controlado
   roommatesCount:   number | null
   sleepSchedule:    'morning' | 'night' | ''
   noiseLevel:       'low' | 'medium' | 'high' | ''
@@ -24,7 +25,7 @@ export interface AdvancedFilterValues {
 
 export const DEFAULT_FILTERS: AdvancedFilterValues = {
   housingType: '', bedrooms: null, bathrooms: null,
-  nearUniversity: '', district: '', travelTime: 30,
+  nearUniversity: '', district: '', travelTime: null, secureOnly: false,
   roommatesCount: null, sleepSchedule: '', noiseLevel: '',
   petsAllowed: null, cleanliness: '', studyHabits: '',
   maxPrice: null, expenseSplit: '', includedServices: [],
@@ -175,16 +176,34 @@ export const AdvancedFilters = ({
 
                 <div className="col-span-full flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-gray-500">Tiempo de viaje máx.</label>
-                    <span className="text-xs font-semibold text-primary">{values.travelTime} min</span>
+                    <label htmlFor="travel-time" className="text-xs font-medium text-gray-500">Tiempo de viaje máx. a la universidad</label>
+                    <span className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-primary">
+                        {values.travelTime ? `${values.travelTime} min` : 'Sin límite'}
+                      </span>
+                      {values.travelTime !== null && (
+                        <button type="button" onClick={() => set('travelTime', null)} className="text-xs text-gray-500 underline">
+                          Quitar límite
+                        </button>
+                      )}
+                    </span>
                   </div>
-                  <input type="range" min={5} max={60} step={5} value={values.travelTime}
+                  <input id="travel-time" type="range" min={5} max={60} step={5} value={values.travelTime ?? 60}
                     onChange={e => set('travelTime', Number(e.target.value))}
                     className="h-2 w-full cursor-pointer accent-orange-500" />
                   <div className="flex justify-between text-xs text-gray-500">
                     <span>5 min</span><span>60 min</span>
                   </div>
                 </div>
+
+                <label className="col-span-full flex cursor-pointer items-start gap-2.5 text-sm text-gray-700">
+                  <input type="checkbox" checked={values.secureOnly} onChange={e => set('secureOnly', e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500" />
+                  <span>
+                    Solo con medidas de seguridad
+                    <span className="block text-xs text-gray-500">Vigilancia 24 horas, cámaras o acceso controlado, según lo declara el propietario.</span>
+                  </span>
+                </label>
               </div>
             )}
           </div>

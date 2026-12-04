@@ -29,18 +29,18 @@ export const SearchPage = () => {
   const [showAdvanced, setShowAdvanced]  = useState(false)
 
   const saved = (() => {
-    try { return JSON.parse(localStorage.getItem('nextu_search_filters_v1') ?? 'null') }
+    try { return JSON.parse(localStorage.getItem('nextu_search_filters_v2') ?? 'null') }
     catch { return null }
   })()
 
   // URL params tienen precedencia sobre localStorage
   const [roomType,   setRoomType]   = useState<RoomType | ''>((searchParams.get('roomType') as RoomType | null) ?? saved?.roomType ?? '')
-  const [advFilters, setAdvFilters] = useState<AdvancedFilterValues>(saved?.advFilters ?? DEFAULT_FILTERS)
+  const [advFilters, setAdvFilters] = useState<AdvancedFilterValues>({ ...DEFAULT_FILTERS, ...(saved?.advFilters ?? {}) })
   const [query,      setQuery]      = useState(searchParams.get('q') ?? saved?.query ?? '')
   const debouncedQuery              = useDebounce(query, 400)
 
   useEffect(() => {
-    localStorage.setItem('nextu_search_filters_v1', JSON.stringify({ advFilters, roomType, query }))
+    localStorage.setItem('nextu_search_filters_v2', JSON.stringify({ advFilters, roomType, query }))
   }, [advFilters, roomType, query])
 
   useEffect(() => {
@@ -55,6 +55,8 @@ export const SearchPage = () => {
       petsAllowed:   advFilters.petsAllowed === true ? true : undefined,
       quietHours:    advFilters.noiseLevel === 'low' ? true : undefined,
       hasWorkspace:  advFilters.studyHabits === 'often' ? true : undefined,
+      maxDistanceMinutes: advFilters.travelTime ?? undefined,
+      hasSecurity:   advFilters.secureOnly ? true : undefined,
     }).then(data => {
       setProperties(data)
       setLoading(false)
@@ -90,6 +92,8 @@ export const SearchPage = () => {
     advFilters.sleepSchedule,
     advFilters.noiseLevel,
     advFilters.studyHabits,
+    advFilters.travelTime,
+    advFilters.secureOnly,
     advFilters.petsAllowed !== null && advFilters.petsAllowed !== undefined ? true : false,
   ].filter(Boolean).length
 

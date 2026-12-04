@@ -39,13 +39,14 @@ def _init_memory_repos(app: FastAPI) -> None:
 
 
 def _init_sql_repos(app: FastAPI, url: str) -> None:
-    from app.db import make_engine, init_db, seed_if_empty
+    from app.db import make_engine, init_db, seed_if_empty, sync_amenity_catalog
     from app.repositories import postgres as pg
 
     engine = make_engine(url)
     init_db(engine)
     if settings.db_seed:
         seed_if_empty(engine)
+    sync_amenity_catalog(engine)
     app.state.db_engine = engine
     app.state.user_repo = pg.PostgresUserRepository(engine)
     app.state.property_repo = pg.PostgresPropertyRepository(engine)
