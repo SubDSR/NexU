@@ -1,9 +1,7 @@
 from __future__ import annotations
-import hmac
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.core.security import verify_access_token, verify_refresh_token
-from app.config import settings
 from app.core.exceptions import unauthorized, forbidden
 from app.repositories.base import (
     UserRepository, PropertyRepository, BookingRepository,
@@ -77,10 +75,12 @@ def get_verification_repo(request: Request) -> VerificationRepository:
     return request.app.state.verification_repo  # type: ignore[no-any-return]
 
 
-def require_admin(x_admin_key: str | None = Header(default=None)) -> None:
-    """Panel interno del equipo: clave en el entorno (ADMIN_API_KEY). Vacía = deshabilitado."""
-    expected = settings.admin_api_key
-    if not expected:
-        raise forbidden("El panel de administración está deshabilitado")
-    if x_admin_key is None or not hmac.compare_digest(x_admin_key.encode(), expected.encode()):
-        raise forbidden("Clave de administración inválida")
+def require_admin(
+    me: int = Depends(get_current_user_id),
+    users: UserRepository = Depends(get_user_repo),
+) -> int:
+    """Solo cuentas con rol 'admin'. El rol se lee de la BD en cada petición, no del token."""
+    user = users.get_by_id(me)
+    if user is None or user.role != "admin":
+        raise forbidden("Solo el equipo de administración puede hacer esto")
+    return me
