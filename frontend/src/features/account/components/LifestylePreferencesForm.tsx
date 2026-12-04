@@ -30,17 +30,17 @@ function ChipGroup<T extends string>({ options, value, onChange }: ChipGroupProp
 }
 
 interface LifestylePreferencesFormProps {
-  initial?: LifestylePreferences
+  initial?: LifestylePreferences | null
   onSave:   (prefs: LifestylePreferences) => void
   loading?: boolean
 }
 
 export const LifestylePreferencesForm = ({
-  initial = DEFAULT_LIFESTYLE,
+  initial,
   onSave,
   loading = false,
 }: LifestylePreferencesFormProps) => {
-  const [prefs, setPrefs] = useState<LifestylePreferences>(initial)
+  const [prefs, setPrefs] = useState<LifestylePreferences>(initial ?? DEFAULT_LIFESTYLE)
 
   const set = <K extends keyof LifestylePreferences>(key: K, val: LifestylePreferences[K]) =>
     setPrefs(prev => ({ ...prev, [key]: val }))
