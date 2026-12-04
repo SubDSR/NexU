@@ -7,10 +7,14 @@ Los tests que crean datos usan valores únicos o verifican con `>=` para no
 depender del orden de ejecución.
 """
 from __future__ import annotations
+import os
 import time
 import pytest
 from fastapi.testclient import TestClient
-from app.main import app
+# Los tests corren en modo desarrollo: sin DEBUG=true la app exige una SECRET_KEY propia.
+os.environ.setdefault("DEBUG", "true")
+
+from app.main import app  # noqa: E402
 
 
 # ── Aislamiento del LLM ──────────────────────────────────────────────────────
