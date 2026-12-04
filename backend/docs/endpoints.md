@@ -13,6 +13,7 @@
 - **JSON**: request y response en camelCase (alias automático vía Pydantic).
 - **Errores**: `{ "detail": "mensaje" }` con el HTTP status correspondiente.
 - **204**: respuestas vacías — no devuelven body.
+- **Autorización (403)**: cada usuario solo accede a lo suyo. El `userId`/`tenantId`/`hostId`/`senderId` de la ruta, query o body debe coincidir con el usuario del token; si no, `403 Forbidden`. Los recursos ajenos que no deben revelarse (p. ej. una notificación de otro usuario) responden `404`.
 
 ---
 
@@ -337,7 +338,12 @@ Crea una nueva reserva.
 > `totalAmount = pricePerMonth × durationMonths + serviceFee`
 > El frontend calcula estos valores antes de enviar.
 
-**Response 201:** `Booking` (con `status: "confirmed"`)
+**Response 201:** `Booking` con `status: "pending"` (es una solicitud: el propietario debe confirmarla). Crea una notificación `new_booking` para el propietario.
+
+**Errores:**
+- `403 Forbidden` — `tenantId` distinto del usuario autenticado.
+- `404 Not Found` — la propiedad no existe.
+- `400 Bad Request` — `hostId` no es el propietario de la propiedad, o el usuario intenta reservar su propia propiedad.
 
 ---
 
@@ -354,10 +360,13 @@ Actualiza el estado de una reserva.
 
 Valores válidos: `pending`, `confirmed`, `completed`, `cancelled`
 
+**Permisos:** el propietario de la reserva puede pasarla a cualquier estado (al confirmar, el estudiante recibe una notificación `booking_confirmed`). El estudiante solo puede cancelar la suya. Cualquier otro usuario recibe `403`.
+
 **Response 204** (sin body)
 
 **Errores:**
 - `400 Bad Request` — status inválido.
+- `403 Forbidden` — sin permiso sobre esta reserva.
 - `404 Not Found` — reserva no encontrada.
 
 ---
@@ -623,6 +632,27 @@ Envía un mensaje en una conversación.
 ```
 
 **Response 201:** `Message`
+
+**Errores:** `403` si el usuario no participa en la conversación o `senderId` no es el usuario autenticado; `404` si no existe.
+
+---
+
+### POST /properties/{id}/contact
+
+El estudiante escribe al propietario de una propiedad. Crea la conversación (participantes: estudiante y propietario, con `propertyId`) o reutiliza la existente, y añade el mensaje.
+
+**Auth requerida:** Sí
+
+**Request body:**
+```json
+{ "text": "Hola, ¿sigue disponible? Me gustaría coordinar una visita." }
+```
+
+**Response 201:** `Conversation` (con el mensaje incluido)
+
+**Errores:**
+- `400 Bad Request` — mensaje vacío, o el usuario es el propietario de la propiedad.
+- `404 Not Found` — propiedad no encontrada.
 
 ---
 
