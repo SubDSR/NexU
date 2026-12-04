@@ -304,7 +304,7 @@ Devuelve reservas. Requiere `tenantId` o `hostId` como query param.
 ]
 ```
 
-Los campos `propertyTitle`, `propertyImage`, `tenantFirstName`, `tenantLastName` y `tenantEmail` son enriquecidos en el servicio mediante JOIN con `properties` y `users`. Devuelven `null` si el recurso relacionado no existe.
+Los campos `propertyTitle`, `propertyImage`, `tenantFirstName`, `tenantLastName` y `tenantEmail` son enriquecidos en el servicio mediante JOIN con `properties` y `users`. Devuelven `null` si el recurso relacionado no existe. `tenantEmail` además se devuelve `null` hasta que la reserva esté `confirmed` o `completed` (contacto protegido).
 
 **Errores:**
 - `400 Bad Request` — ni `tenantId` ni `hostId` provistos.
@@ -453,7 +453,7 @@ Estadísticas del panel de propietario.
 
 **Response 200:** `Booking[]` (máx 4, ordenadas por `createdAt` desc)
 
-Los campos enriquecidos (`propertyTitle`, `propertyImage`, `tenantFirstName`, `tenantLastName`, `tenantEmail`) están siempre presentes, igual que en `GET /bookings`.
+Los campos enriquecidos (`propertyTitle`, `propertyImage`, `tenantFirstName`, `tenantLastName`) están siempre presentes, igual que en `GET /bookings`. `tenantEmail` es `null` mientras la reserva no esté `confirmed` o `completed`.
 
 ---
 
@@ -461,24 +461,23 @@ Los campos enriquecidos (`propertyTitle`, `propertyImage`, `tenantFirstName`, `t
 
 ### GET /users/{id}
 
-Devuelve el perfil público de un usuario. Usado principalmente para mostrar la información del host en la página de detalle de una propiedad.
+Devuelve el perfil **público** de un usuario. Usado para mostrar la información del host en la página de detalle de una propiedad.
 
 **Auth requerida:** No
 
-**Response 200:** `AuthUser`
+**Privacidad:** no incluye `email`, `phone`, `lifestylePreferences` ni nada sensible. Los datos de contacto solo los ve el propio usuario (`GET /auth/me`) y, para el correo del estudiante, el propietario con la reserva confirmada.
+
+**Response 200:** `PublicUser`
 
 ```json
 {
   "id": 2,
-  "email": "carlos.mendoza@gmail.com",
   "firstName": "Carlos",
   "lastName": "Mendoza",
   "role": "host",
   "avatarUrl": "https://i.pravatar.cc/150?img=52",
-  "phone": "+51 998 765 432",
   "bio": "Propietario con más de 5 años alquilando habitaciones...",
-  "createdAt": "2024-08-20",
-  "lifestylePreferences": null
+  "createdAt": "2024-08-20"
 }
 ```
 
@@ -608,10 +607,13 @@ Conversaciones del usuario con sus mensajes.
       { "id": 2, "firstName": "Carlos", "lastName": "Mendoza", "avatarUrl": "https://..." }
     ],
     "messages": [...],
-    "lastMessageAt": "2026-06-20T14:30:00"
+    "lastMessageAt": "2026-06-20T14:30:00",
+    "contactProtected": false
   }
 ]
 ```
+
+**Chat protegido:** en conversaciones de una propiedad (estudiante–propietario), los teléfonos (9+ dígitos), correos y enlaces dentro de los mensajes se devuelven reemplazados por marcadores (`[teléfono oculto hasta confirmar la reserva]`, etc.) y `contactProtected` es `true`, **hasta que exista una reserva `confirmed` o `completed` entre ambos para esa propiedad**; entonces se muestran los textos originales. Los chats entre roommates (sin propiedad) no se enmascaran. Es un filtro de mejor esfuerzo: no detecta números escritos con palabras. Aplica también a la respuesta de `POST /conversations/{id}/messages` y de `POST /properties/{id}/contact`.
 
 `participantsInfo` incluye nombre y avatar de cada participante, para que el frontend pueda mostrar el nombre del interlocutor sin un request adicional a `GET /users/{id}`.
 

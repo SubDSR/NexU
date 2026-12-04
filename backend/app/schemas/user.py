@@ -28,6 +28,17 @@ class AuthUserResponse(BaseSchema):
     lifestyle_preferences: LifestylePreferencesSchema | None = None
 
 
+class PublicUserResponse(BaseSchema):
+    """Perfil visible para cualquiera: sin correo ni teléfono (datos de contacto protegidos)."""
+    id: int
+    first_name: str
+    last_name: str
+    role: str
+    avatar_url: str
+    bio: str
+    created_at: str
+
+
 class ProfileUpdateRequest(BaseSchema):
     first_name: str
     last_name: str

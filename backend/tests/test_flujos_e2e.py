@@ -62,7 +62,7 @@ def test_preferencias_de_convivencia_persisten(client):
              "targetUniversity": "PUCP", "maxMonthlyBudget": 700.0}}
     r = client.patch(f"{API}/users/{u['id']}/preferences", headers=u["h"], json=prefs)
     assert r.status_code == 200
-    got = client.get(f"{API}/users/{u['id']}", headers=u["h"]).json()
+    got = client.get(f"{API}/auth/me", headers=u["h"]).json()
     assert got["lifestylePreferences"]["targetUniversity"] == "PUCP"
     assert got["lifestylePreferences"]["maxMonthlyBudget"] == 700.0
 
@@ -312,3 +312,81 @@ def test_no_se_edita_ni_marca_leido_lo_ajeno(client):
     hc = {"Authorization": f"Bearer {carlos['accessToken']}"}
     nid = client.get(f"{API}/users/{carlos['user']['id']}/notifications", headers=hc).json()[0]["id"]
     assert client.patch(f"{API}/notifications/{nid}/read", headers=a["h"]).status_code == 404
+
+
+# ── Privacidad: perfil público y chat protegido (RF05) ───────────────────────
+
+def test_perfil_publico_no_expone_contacto_ni_secretos(client):
+    host = _register(client, "host", "pubh")
+    r = client.get(f"{API}/users/{host['id']}")  # sin token: es público
+    assert r.status_code == 200
+    d = r.json()
+    assert d["firstName"] == "Pubh" and "avatarUrl" in d and "bio" in d
+    for campo in ("email", "phone", "hashedPassword", "lifestylePreferences"):
+        assert campo not in d, f"el perfil público no debe incluir {campo}"
+    # el propio usuario sí conserva sus datos completos
+    me = client.get(f"{API}/auth/me", headers=host["h"]).json()
+    assert me["email"] == host["email"] and "phone" in me
+
+
+def test_chat_oculta_contactos_hasta_confirmar_reserva(client):
+    host = _register(client, "host", "chh")
+    est = _register(client, "tenant", "che")
+    prop = _publicar(client, host)
+    texto = "Mi cel es 987 654 321, escríbeme a ana@gmail.com o https://wa.me/51987654321. Cuarto de S/ 520 desde 2027-03-01"
+    conv = client.post(f"{API}/properties/{prop['id']}/contact", headers=est["h"], json={"text": texto})
+    assert conv.status_code == 201, conv.text
+    conv = conv.json()
+    assert conv["contactProtected"] is True
+    msg = conv["messages"][-1]["text"]
+    for secreto in ("987", "ana@gmail.com", "wa.me"):
+        assert secreto not in msg
+    assert "S/ 520" in msg and "2027-03-01" in msg  # precios y fechas no se tocan
+
+    # el propietario tampoco ve los contactos mientras no haya reserva confirmada
+    hv = client.get(f"{API}/users/{host['id']}/conversations", headers=host["h"]).json()
+    assert "987" not in hv[0]["messages"][-1]["text"] and hv[0]["contactProtected"] is True
+    # y tampoco al responder: la respuesta del POST ya viene enmascarada
+    r = client.post(f"{API}/conversations/{conv['id']}/messages", headers=host["h"],
+                    json={"senderId": host["id"], "text": "llámame al 912345678"})
+    assert "912345678" not in r.json()["text"]
+
+    # reserva pendiente: sigue oculto
+    b = client.post(f"{API}/bookings", headers=est["h"], json={
+        "propertyId": prop["id"], "tenantId": est["id"], "hostId": host["id"], "startMonth": "2027-03",
+        "durationMonths": 1, "residentCount": 1, "pricePerMonth": 520.0, "serviceFee": 72.8, "totalAmount": 592.8}).json()
+    still = client.get(f"{API}/users/{est['id']}/conversations", headers=est["h"]).json()[0]
+    assert still["contactProtected"] is True and "987" not in still["messages"][0]["text"]
+
+    # al confirmar el propietario, se revelan los contactos originales
+    assert client.patch(f"{API}/bookings/{b['id']}/status", headers=host["h"], json={"status": "confirmed"}).status_code == 204
+    open_ = client.get(f"{API}/users/{est['id']}/conversations", headers=est["h"]).json()[0]
+    assert open_["contactProtected"] is False
+    assert "987 654 321" in open_["messages"][0]["text"] and "ana@gmail.com" in open_["messages"][0]["text"]
+
+
+def test_chat_de_roommates_no_se_enmascara(client):
+    a = _register(client, "tenant", "rma")
+    b = _register(client, "tenant", "rmb")
+    conv = client.post(f"{API}/matching/roommates/{b['id']}/connect", headers=a["h"]).json()
+    r = client.post(f"{API}/conversations/{conv['id']}/messages", headers=a["h"],
+                    json={"senderId": a["id"], "text": "mi cel 987654321"})
+    assert r.json()["text"] == "mi cel 987654321"  # no hay alquiler en juego: no se oculta
+    assert client.get(f"{API}/users/{a['id']}/conversations", headers=a["h"]).json()[0]["contactProtected"] is False
+
+
+def test_correo_del_estudiante_oculto_al_propietario_hasta_confirmar(client):
+    host = _register(client, "host", "emh")
+    est = _register(client, "tenant", "eme")
+    prop = _publicar(client, host)
+    b = client.post(f"{API}/bookings", headers=est["h"], json={
+        "propertyId": prop["id"], "tenantId": est["id"], "hostId": host["id"], "startMonth": "2027-03",
+        "durationMonths": 1, "residentCount": 1, "pricePerMonth": 520.0, "serviceFee": 72.8, "totalAmount": 592.8}).json()
+    assert b["tenantEmail"] is None
+    pend = client.get(f"{API}/bookings", params={"hostId": host["id"]}, headers=host["h"]).json()[0]
+    assert pend["tenantEmail"] is None and pend["tenantFirstName"] == "Eme"
+    act = client.get(f"{API}/host/activity", params={"hostId": host["id"]}, headers=host["h"]).json()[0]
+    assert act["tenantEmail"] is None
+    client.patch(f"{API}/bookings/{b['id']}/status", headers=host["h"], json={"status": "confirmed"})
+    conf = client.get(f"{API}/bookings", params={"hostId": host["id"]}, headers=host["h"]).json()[0]
+    assert conf["tenantEmail"] == est["email"]

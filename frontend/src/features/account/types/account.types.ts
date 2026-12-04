@@ -62,16 +62,16 @@ export interface Conversation {
   propertyTitle: string | null
   messages: Message[]
   lastMessageAt: string
+  /** true: teléfonos, correos y enlaces ocultos hasta que la reserva esté confirmada */
+  contactProtected?: boolean
 }
 
 export interface PublicUser {
   id: number
-  email: string
   firstName: string
   lastName: string
   role: string
   avatarUrl: string
-  phone: string
   bio: string
   createdAt: string
 }
