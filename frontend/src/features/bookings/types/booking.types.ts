@@ -14,7 +14,7 @@ export interface Booking {
   durationMonths: number
   residentCount: number
   pricePerMonth: number
-  serviceFee: number         // 14% de (pricePerMonth × durationMonths)
+  serviceFee: number         // comisión de NexU (10%), a cargo del propietario
   totalAmount: number
   currency: 'PEN'
   status: BookingStatus
@@ -30,9 +30,6 @@ export interface CreateBookingPayload {
   startMonth: string
   durationMonths: number
   residentCount: number
-  pricePerMonth: number
-  serviceFee: number
-  totalAmount: number
   currency: 'PEN'
   guestMessage?: string
 }

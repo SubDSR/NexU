@@ -62,8 +62,8 @@ export const BookingDetailModal = ({ booking, open, onClose }: BookingDetailModa
             <span>{formatCurrency(booking.pricePerMonth * booking.durationMonths)}</span>
           </div>
           <div className="flex justify-between text-gray-600 dark:text-gray-400">
-            <span>Tarifa de servicio</span>
-            <span>{formatCurrency(booking.serviceFee)}</span>
+            <span>Comisión para estudiantes</span>
+            <span className="font-medium text-green-600">Gratis</span>
           </div>
           <div className="flex justify-between font-bold text-gray-900 dark:text-white">
             <span>Total</span>

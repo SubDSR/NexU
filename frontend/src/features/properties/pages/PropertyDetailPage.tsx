@@ -54,8 +54,7 @@ export const PropertyDetailPage = () => {
     setBookingLoading(true)
     setBookingError(null)
     const subtotal   = property.pricePerMonth * draft.durationMonths
-    const serviceFee = Math.round(subtotal * 0.14)
-    const total      = subtotal + serviceFee
+    const total      = subtotal // montos definitivos: los calcula el servidor
     try {
       await bookingService.create({
         propertyId:    property.id,
@@ -64,9 +63,6 @@ export const PropertyDetailPage = () => {
         startMonth:    draft.startMonth,
         durationMonths: draft.durationMonths,
         residentCount: draft.residentCount,
-        pricePerMonth: property.pricePerMonth,
-        serviceFee,
-        totalAmount:   total,
         currency:      'PEN',
         guestMessage:  message || undefined,
       })

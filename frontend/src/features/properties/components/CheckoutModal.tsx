@@ -19,8 +19,7 @@ export const CheckoutModal = ({ open, onClose, property, draft, onConfirm, loadi
   const [message,    setMessage]    = useState('')
 
   const subtotal   = property.pricePerMonth * draft.durationMonths
-  const serviceFee = Math.round(subtotal * 0.14)
-  const total      = subtotal + serviceFee
+  const total      = subtotal // el estudiante no paga comisión
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,12 +58,8 @@ export const CheckoutModal = ({ open, onClose, property, draft, onConfirm, loadi
               <span>{formatCurrency(property.pricePerMonth)} × {formatMonths(draft.durationMonths)}</span>
               <span>{formatCurrency(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-gray-700 dark:text-gray-300">
-              <span>Tarifa de servicio (14%)</span>
-              <span>{formatCurrency(serviceFee)}</span>
-            </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Cubre el soporte de NexU y la gestión segura del pago.
+              Sin comisiones para estudiantes: pagas solo el alquiler.
             </p>
             <div className="mt-1 flex justify-between border-t border-gray-200 pt-1.5 font-bold text-gray-900 dark:border-gray-600 dark:text-white">
               <span>Total</span>

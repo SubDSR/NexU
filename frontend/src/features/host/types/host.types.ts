@@ -3,6 +3,8 @@ export interface DashboardStats {
   totalRevenue: number
   averageRating: number
   averageTicket: number
+  totalCommission: number
+  netRevenue: number
 }
 
 export interface CreatePropertyDraft {
