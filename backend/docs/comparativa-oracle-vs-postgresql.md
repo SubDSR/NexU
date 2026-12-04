@@ -271,7 +271,7 @@ Esta tabla tuvo los cambios más profundos porque el **modelo de negocio cambió
 | `GUEST_COUNT` | `resident_count` | Renombrado |
 | `PRICE_NIGHTS` | `price_per_month` | Renombrado + unidad cambiada |
 | `CLEANING_FEE` | *(eliminado)* | NexU no cobra limpieza |
-| `SERVICE_FEE` | `service_fee` | Renombrado (14% NexU, vs variable Oracle) |
+| `SERVICE_FEE` | `service_fee` | Renombrado (comisión NexU 10%, a cargo del propietario) |
 | `TAXES` | *(eliminado)* | Incluido implícitamente en el servicio |
 | `TOTAL_AMOUNT` | `total_amount` | Igual |
 | `CURRENCY_CODE` | `currency` | Renombrado (siempre `'PEN'`) |
