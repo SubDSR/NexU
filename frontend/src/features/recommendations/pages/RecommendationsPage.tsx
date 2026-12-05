@@ -6,7 +6,8 @@ import { PropertyCard } from '@/features/properties/components/PropertyCard'
 import { propertyService } from '@/features/properties/services/property.service'
 import { Button } from '@/shared/components/ui/Button'
 import { cn } from '@/shared/utils/cn'
-import type { Property, RoomType } from '@/features/properties/types/property.types'
+import { rankRecommendations, type RankedRecommendation } from '../utils/convivenciaMatch'
+import type { RoomType } from '@/features/properties/types/property.types'
 
 // ─── Step definitions ────────────────────────────────────────────────────────
 
@@ -20,13 +21,31 @@ const ROOM_TYPES: { value: RoomType; label: string; desc: string }[] = [
   { value: 'apartment', label: '🏢 Departamento',       desc: 'Depa completo, ideal para 2' },
 ]
 
+const SLEEP_LABELS: Record<'early' | 'night', string> = {
+  early: '🌅 Antes de las 11pm',
+  night: '🌙 Después de medianoche',
+}
+
+const STUDY_LABELS: Record<'light' | 'moderate' | 'intense', string> = {
+  light: '📖 Estudio ligero',
+  moderate: '📚 Estudio regular',
+  intense: '🎓 Estudio intenso',
+}
+
+const NOISE_LABELS: Record<'quiet' | 'moderate' | 'lively', string> = {
+  quiet: '🤫 Silencio',
+  moderate: '🎵 Moderado',
+  lively: '🎉 Animado',
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const RecommendationsPage = () => {
   const navigate = useNavigate()
-  const [step,     setStep]     = useState<Step>(0)
-  const [loading,  setLoading]  = useState(false)
-  const [results,  setResults]  = useState<Property[]>([])
+  const [step,        setStep]        = useState<Step>(0)
+  const [loading,     setLoading]     = useState(false)
+  const [results,     setResults]     = useState<RankedRecommendation[]>([])
+  const [isFallback,  setIsFallback]  = useState(false)
   const [showResults, setShowResults] = useState(false)
 
   const [university,  setUniversity]  = useState('')
@@ -51,21 +70,53 @@ export const RecommendationsPage = () => {
   const handleSearch = async () => {
     setLoading(true)
 
-    const all = await propertyService.search({
+    let found = await propertyService.search({
       nearestUniversity: university || undefined,
       roomType:          roomType || undefined,
       maxPricePerMonth:  budget,
     })
 
-    setResults(all)
+    let fallbackUsed = false
+    if (found.length === 0 && university) {
+      // Fallback 1: misma universidad y presupuesto, cualquier tipo de espacio
+      found = await propertyService.search({
+        nearestUniversity: university,
+        maxPricePerMonth:  budget,
+      })
+      // Fallback 2: misma universidad, sin límite de presupuesto
+      if (found.length === 0) {
+        found = await propertyService.search({ nearestUniversity: university })
+      }
+      fallbackUsed = found.length > 0
+    }
+
+    const ranked = rankRecommendations(found, {
+      sleepSched,
+      studyHabits,
+      noiseLevel,
+      budget,
+    })
+
+    setResults(ranked)
+    setIsFallback(fallbackUsed)
     setLoading(false)
     setShowResults(true)
   }
 
   if (showResults) {
+    const selectedTypeLabel = ROOM_TYPES.find(r => r.value === roomType)?.label
+    const criteriaTags = [
+      university,
+      `Hasta S/ ${budget.toLocaleString()}`,
+      selectedTypeLabel,
+      sleepSched ? SLEEP_LABELS[sleepSched] : null,
+      studyHabits ? STUDY_LABELS[studyHabits] : null,
+      noiseLevel ? NOISE_LABELS[noiseLevel] : null,
+    ].filter((t): t is string => Boolean(t))
+
     return (
       <div className="mx-auto max-w-7xl px-4 py-10">
-        <div className="mb-6 flex items-center gap-3">
+        <div className="mb-4 flex items-center gap-3">
           <button
             onClick={() => setShowResults(false)}
             className="rounded-xl border border-gray-200 p-2 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -74,9 +125,28 @@ export const RecommendationsPage = () => {
           </button>
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">Tus espacios recomendados</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{results.length} espacios según tus criterios</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {results.length} {results.length === 1 ? 'espacio ordenado' : 'espacios ordenados'} por compatibilidad con tu convivencia
+            </p>
           </div>
         </div>
+
+        <div className="mb-6 flex flex-wrap gap-2">
+          {criteriaTags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        {isFallback && (
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-200">
+            No encontramos coincidencia exacta con ese tipo y presupuesto, así que te mostramos las opciones más cercanas cerca de <strong>{university}</strong> ordenadas según tu convivencia.
+          </div>
+        )}
 
         {results.length === 0 ? (
           <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center dark:border-gray-700 dark:bg-gray-800">
@@ -92,8 +162,41 @@ export const RecommendationsPage = () => {
               </button>
             </div>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {results.map(property => (
-                <PropertyCard key={property.id} property={property} />
+              {results.map(({ property, score, reasons }) => (
+                <div key={property.id} className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                        score >= 75
+                          ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                          : score >= 55
+                            ? 'bg-primary-50 text-primary-700 dark:bg-primary/15 dark:text-primary'
+                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
+                      )}
+                    >
+                      {score}% afinidad
+                    </span>
+                    {reasons[0] && (
+                      <span className="truncate text-xs text-gray-500 dark:text-gray-400">
+                        {reasons[0]}
+                      </span>
+                    )}
+                  </div>
+                  <PropertyCard property={property} />
+                  {reasons.length > 1 && (
+                    <div className="flex flex-wrap gap-1 px-1">
+                      {reasons.slice(1).map((r) => (
+                        <span
+                          key={r}
+                          className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                        >
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           </>

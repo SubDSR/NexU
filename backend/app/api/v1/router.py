@@ -1,6 +1,6 @@
 from __future__ import annotations
 from fastapi import APIRouter
-from app.api.v1 import auth, properties, bookings, reviews, users, host, amenities, matching, metrics, favorites, verifications, districts
+from app.api.v1 import auth, properties, bookings, reviews, users, host, amenities, matching, metrics, favorites, verifications, districts, reports
 
 router = APIRouter(prefix="/api/v1")
 
@@ -17,3 +17,4 @@ router.include_router(metrics.router)
 router.include_router(favorites.router)
 router.include_router(verifications.router)
 router.include_router(districts.router)
+router.include_router(reports.router)

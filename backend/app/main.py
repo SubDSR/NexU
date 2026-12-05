@@ -16,6 +16,7 @@ from app.repositories.memory import (
     MemoryConnectionRequestRepository,
     MemoryFavoriteRepository,
     MemoryVerificationRepository,
+    MemoryReportRepository,
 )
 from app.services.storage import MemoryStorageRepository
 from app.services.admin_bootstrap import ensure_admin
@@ -36,6 +37,7 @@ def _init_memory_repos(app: FastAPI) -> None:
     app.state.connection_request_repo = MemoryConnectionRequestRepository([])
     app.state.favorite_repo = MemoryFavoriteRepository()
     app.state.verification_repo = MemoryVerificationRepository()
+    app.state.report_repo = MemoryReportRepository()
 
 
 def _init_sql_repos(app: FastAPI, url: str) -> None:
@@ -58,6 +60,7 @@ def _init_sql_repos(app: FastAPI, url: str) -> None:
     app.state.connection_request_repo = pg.PostgresConnectionRequestRepository(engine)
     app.state.favorite_repo = pg.PostgresFavoriteRepository(engine)
     app.state.verification_repo = pg.PostgresVerificationRepository(engine)
+    app.state.report_repo = pg.PostgresReportRepository(engine)
 
 
 @asynccontextmanager

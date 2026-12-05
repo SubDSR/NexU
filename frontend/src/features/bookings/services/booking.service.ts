@@ -1,4 +1,5 @@
 import { apiRequest } from '@/core/http/client'
+import type { Conversation } from '@/features/account/types/account.types'
 import type { Booking, CreateBookingPayload } from '../types/booking.types'
 
 export const bookingService = {
@@ -21,6 +22,12 @@ export const bookingService = {
     return apiRequest<void>(`/bookings/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    })
+  },
+
+  openConversation: async (bookingId: number): Promise<Conversation> => {
+    return apiRequest<Conversation>(`/bookings/${bookingId}/conversation`, {
+      method: 'POST',
     })
   },
 }

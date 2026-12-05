@@ -34,7 +34,7 @@ export const HostPropertiesPage = () => {
   return (
     <div>
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="text-xl font-bold text-gray-900">Mis propiedades</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Mis propiedades</h2>
         <Link to="/host/new-property">
           <Button size="sm">
             <Plus className="h-4 w-4" /> Nueva propiedad

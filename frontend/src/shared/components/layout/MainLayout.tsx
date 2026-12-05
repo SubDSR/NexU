@@ -1,5 +1,5 @@
 import { Link, Outlet } from 'react-router-dom'
-import { CONTACT_EMAIL } from '@/features/legal/legal.config'
+import { CONTACT_EMAIL, SUPPORT_WHATSAPP } from '@/features/legal/legal.config'
 import { Navbar } from './Navbar'
 import { MobileBottomNav } from './MobileBottomNav'
 
@@ -12,10 +12,21 @@ const Footer = () => (
         </div>
         <p className="text-sm text-secondary-200">© 2026 NexU. Plataforma de alojamiento universitario en Perú.</p>
         <div className="flex gap-5 text-sm text-secondary-300">
+          <Link to="/help" className="transition-colors hover:text-primary">Centro de ayuda</Link>
           <Link to="/privacy" className="transition-colors hover:text-primary">Privacidad</Link>
           <Link to="/terms" className="transition-colors hover:text-primary">Términos</Link>
           {CONTACT_EMAIL && (
             <a href={`mailto:${CONTACT_EMAIL}`} className="transition-colors hover:text-primary">Soporte</a>
+          )}
+          {SUPPORT_WHATSAPP && (
+            <a
+              href={`https://wa.me/${SUPPORT_WHATSAPP.replace(/\D/g, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-primary"
+            >
+              WhatsApp
+            </a>
           )}
         </div>
       </div>

@@ -19,6 +19,7 @@ from app.models.property import Property
 from app.models.review import Review
 from app.models.user import LifestylePreferences, User
 from app.models.verification import Verification
+from app.models.report import PropertyReport
 
 
 class _Base:
@@ -363,3 +364,29 @@ class PostgresVerificationRepository(_Base):
     def set_decision(self, verification_id: int, status: str, review_note: str | None, reviewed_at: str) -> Verification | None:
         ok = self._update(verification_id, {"status": status, "review_note": review_note, "reviewed_at": reviewed_at})
         return self.get_by_id(verification_id) if ok else None
+
+
+class PostgresReportRepository(_Base):
+    table = t.property_reports
+
+    def create(self, report: PropertyReport) -> PropertyReport:
+        self._insert(report.model_dump())
+        return report
+
+    def get_all(self) -> list[PropertyReport]:
+        stmt = select(t.property_reports).order_by(t.property_reports.c.created_at, t.property_reports.c.id)
+        return [PropertyReport(**r) for r in self._all(stmt)]
+
+    def get_by_property_id(self, property_id: int) -> list[PropertyReport]:
+        stmt = (
+            select(t.property_reports)
+            .where(t.property_reports.c.property_id == property_id)
+            .order_by(t.property_reports.c.id)
+        )
+        return [PropertyReport(**r) for r in self._all(stmt)]
+
+    def has_reported(self, property_id: int, user_id: int) -> bool:
+        stmt = select(t.property_reports.c.id).where(
+            (t.property_reports.c.property_id == property_id) & (t.property_reports.c.reporter_id == user_id)
+        ).limit(1)
+        return self._one(stmt) is not None

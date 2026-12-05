@@ -61,7 +61,7 @@ export const PropertiesHomePage = () => {
             <span className="text-primary">cerca de tu universidad</span>
           </h1>
           <p className="mb-8 text-secondary-200 md:text-lg">
-            Miles de habitaciones, departamentos y estudios para universitarios en Lima
+            Habitaciones, departamentos y estudios verificados cerca de tu campus
           </p>
           <form onSubmit={handleSearch} className="flex overflow-hidden rounded-2xl bg-white shadow-xl">
             <div className="flex flex-1 items-center gap-2 px-4">
@@ -107,7 +107,7 @@ export const PropertiesHomePage = () => {
       </div>
 
       {/* Quick filters */}
-      <div className="border-b border-gray-100 bg-white px-4 py-3">
+      <div className="border-b border-gray-100 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-900">
         <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto pb-1">
           {QUICK_FILTERS.map(f => (
             <button
@@ -116,7 +116,7 @@ export const PropertiesHomePage = () => {
               className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                 activeFilter === f.value
                   ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
               }`}
             >
               {f.label}
@@ -128,7 +128,7 @@ export const PropertiesHomePage = () => {
       {/* Properties grid */}
       <div className="mx-auto max-w-7xl px-4 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">
             {activeFilter
               ? `${QUICK_FILTERS.find(f => f.value === activeFilter)?.label}s en Lima`
               : 'Espacios destacados en Lima'}

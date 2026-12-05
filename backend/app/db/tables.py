@@ -159,3 +159,13 @@ verifications = Table(
     Column("created_at", String(40), nullable=False),
     Column("reviewed_at", String(40), nullable=True),
 )
+
+property_reports = Table(
+    "property_reports", metadata, _pk(),
+    Column("property_id", Integer, ForeignKey("properties.id"), nullable=False, index=True),
+    Column("reporter_id", Integer, ForeignKey("users.id"), nullable=False, index=True),
+    Column("reason", String(120), nullable=False),
+    Column("details", String(500), nullable=True),
+    Column("status", String(20), nullable=False, index=True),
+    Column("created_at", String(40), nullable=False),
+)

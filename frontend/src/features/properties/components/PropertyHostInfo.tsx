@@ -28,8 +28,8 @@ export const PropertyHostInfo = ({ hostId, propertyId }: PropertyHostInfoProps) 
     setSending(true)
     setError(null)
     try {
-      await accountService.contactHost(propertyId, text.trim())
-      navigate('/account/messages')
+      const convo = await accountService.contactHost(propertyId, text.trim())
+      navigate(`/account/messages?conversationId=${convo.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo enviar el mensaje')
     } finally {

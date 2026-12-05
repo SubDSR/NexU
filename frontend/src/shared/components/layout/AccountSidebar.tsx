@@ -1,20 +1,10 @@
 import { NavLink } from 'react-router-dom'
 import { User, Shield, Calendar, Bell, MessageSquare, Heart, Settings2 } from 'lucide-react'
 import { cn } from '@/shared/utils/cn'
-import { useEffect, useState } from 'react'
-import { accountService } from '@/features/account/services/account.service'
-import { useAuth } from '@/core/auth/useAuth'
+import { useUnreadNotifications } from '@/shared/hooks/useUnreadNotifications'
 
 export const AccountSidebar = () => {
-  const { user } = useAuth()
-  const [unreadCount, setUnreadCount] = useState(0)
-
-  useEffect(() => {
-    if (!user) return
-    accountService.getNotifications(user.id).then(notifications => {
-      setUnreadCount(notifications.filter(n => !n.read).length)
-    })
-  }, [user])
+  const { unreadCount, unreadMessageCount } = useUnreadNotifications()
 
   const links = [
     { to: '/account/profile',       icon: User,         label: 'Mi perfil' },
@@ -22,7 +12,7 @@ export const AccountSidebar = () => {
     { to: '/account/bookings',       icon: Calendar,     label: 'Reservas' },
     { to: '/account/favorites',      icon: Heart,        label: 'Favoritos' },
     { to: '/account/notifications',  icon: Bell,         label: 'Notificaciones', badge: unreadCount },
-    { to: '/account/messages',       icon: MessageSquare, label: 'Mensajes' },
+    { to: '/account/messages',       icon: MessageSquare, label: 'Mensajes',       badge: unreadMessageCount },
     { to: '/account/preferences',    icon: Settings2,    label: 'Preferencias' },
   ]
 

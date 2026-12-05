@@ -20,7 +20,7 @@ function ChipGroup<T extends string>({ options, value, onChange }: ChipGroupProp
             'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
             value === opt.value
               ? 'border-primary bg-primary text-white'
-              : 'border-gray-200 text-gray-600 hover:border-primary-300',
+              : 'border-gray-200 text-gray-600 hover:border-primary-300 dark:border-gray-700 dark:text-gray-300 dark:hover:border-primary-500',
           )}>
           {opt.label}
         </button>
@@ -55,14 +55,14 @@ export const LifestylePreferencesForm = ({
 
       {/* Universidad */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿En qué universidad estudias?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿En qué universidad estudias?</label>
         <UniversityCombobox value={prefs.targetUniversity} onChange={v => set('targetUniversity', v)} placeholder="Selecciona tu universidad..." />
       </div>
 
       {/* Presupuesto */}
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <label className="text-sm font-semibold text-gray-800">Presupuesto mensual máximo</label>
+          <label className="text-sm font-semibold text-gray-800 dark:text-gray-200">Presupuesto mensual máximo</label>
           <span className="text-sm font-bold text-primary">
             {prefs.maxMonthlyBudget > 0 ? `S/ ${prefs.maxMonthlyBudget.toLocaleString()}` : 'Sin definir'}
           </span>
@@ -82,7 +82,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Horario de sueño */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Cuál es tu horario de sueño?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Cuál es tu horario de sueño?</label>
         <ChipGroup
           options={[
             { label: '🌅 Madrugador (acuesto antes de las 11pm)', value: 'early' as const },
@@ -95,7 +95,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Estudio */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Cómo son tus hábitos de estudio en casa?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Cómo son tus hábitos de estudio en casa?</label>
         <ChipGroup
           options={[
             { label: '📖 Estudio poco en casa', value: 'light' as const },
@@ -109,7 +109,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Ruido */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Qué ambiente prefieres en casa?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Qué ambiente prefieres en casa?</label>
         <ChipGroup
           options={[
             { label: '🤫 Silencio y tranquilidad', value: 'quiet' as const },
@@ -123,7 +123,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Limpieza */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Cómo eres con la limpieza?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Cómo eres con la limpieza?</label>
         <ChipGroup
           options={[
             { label: '😌 Relajado/a', value: 'relaxed' as const },
@@ -137,7 +137,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Visitas */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Recibes visitas en casa?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Recibes visitas en casa?</label>
         <ChipGroup
           options={[
             { label: '🙅 Nunca / casi nunca', value: 'never' as const },
@@ -151,7 +151,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Mascotas */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Tienes o planeas tener mascotas?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Tienes o planeas tener mascotas?</label>
         <ChipGroup
           options={[
             { label: '🐾 Sí', value: 'yes' as const },
@@ -164,7 +164,7 @@ export const LifestylePreferencesForm = ({
 
       {/* Fumador */}
       <div>
-        <label className="mb-2 block text-sm font-semibold text-gray-800">¿Fumas?</label>
+        <label className="mb-2 block text-sm font-semibold text-gray-800 dark:text-gray-200">¿Fumas?</label>
         <ChipGroup
           options={[
             { label: '🚭 No fumo', value: 'no' as const },

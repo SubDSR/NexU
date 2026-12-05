@@ -1,6 +1,10 @@
-import { Calendar, Users, MessageSquare } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Calendar, Users, MessageSquare, MessageCircle } from 'lucide-react'
 import { Modal } from '@/shared/components/ui/Modal'
+import { Button } from '@/shared/components/ui/Button'
 import { BookingStatusBadge } from './BookingStatusBadge'
+import { bookingService } from '../services/booking.service'
 import { formatCurrency, formatMonths, formatYearMonth } from '@/shared/utils/formatters'
 import { ReviewForm } from '@/features/reviews/components/ReviewForm'
 import type { Booking } from '../types/booking.types'
@@ -12,7 +16,25 @@ interface BookingDetailModalProps {
 }
 
 export const BookingDetailModal = ({ booking, open, onClose }: BookingDetailModalProps) => {
+  const navigate = useNavigate()
+  const [openingChat, setOpeningChat] = useState(false)
+  const [chatError, setChatError] = useState<string | null>(null)
+
   if (!booking) return null
+
+  const handleOpenChat = async () => {
+    setOpeningChat(true)
+    setChatError(null)
+    try {
+      const convo = await bookingService.openConversation(booking.id)
+      onClose()
+      navigate(`/account/messages?conversationId=${convo.id}`)
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'No se pudo abrir la conversación')
+    } finally {
+      setOpeningChat(false)
+    }
+  }
 
   return (
     <Modal open={open} onClose={onClose} title="Detalle de reserva" size="md">
@@ -90,6 +112,18 @@ export const BookingDetailModal = ({ booking, open, onClose }: BookingDetailModa
             <p className="text-sm text-secondary dark:text-secondary-300">{booking.hostNote}</p>
           </div>
         )}
+
+        <div className="border-t border-gray-100 pt-3 dark:border-gray-700">
+          {chatError && (
+            <p role="alert" className="mb-2 text-xs text-red-600 dark:text-red-400">
+              {chatError}
+            </p>
+          )}
+          <Button variant="outline" size="sm" className="w-full" loading={openingChat} onClick={handleOpenChat}>
+            <MessageCircle className="h-4 w-4" />
+            Escribir al propietario
+          </Button>
+        </div>
       </div>
     </Modal>
   )

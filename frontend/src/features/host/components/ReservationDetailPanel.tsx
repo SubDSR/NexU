@@ -1,5 +1,8 @@
-import { X, Calendar, Users, MessageSquare } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { X, Calendar, Users, MessageSquare, MessageCircle } from 'lucide-react'
 import { BookingStatusBadge } from '@/features/bookings/components/BookingStatusBadge'
+import { bookingService } from '@/features/bookings/services/booking.service'
 import { Button } from '@/shared/components/ui/Button'
 import { formatCurrency, formatMonths, formatYearMonth } from '@/shared/utils/formatters'
 import type { Booking } from '@/features/bookings/types/booking.types'
@@ -11,11 +14,28 @@ interface ReservationDetailPanelProps {
 }
 
 export const ReservationDetailPanel = ({ booking, onClose, onUpdateStatus }: ReservationDetailPanelProps) => {
+  const navigate = useNavigate()
+  const [openingChat, setOpeningChat] = useState(false)
+  const [chatError, setChatError] = useState<string | null>(null)
+
   if (!booking) return null
 
   const tenantName = booking.tenantFirstName
     ? `${booking.tenantFirstName} ${booking.tenantLastName ?? ''}`.trim()
     : null
+
+  const handleOpenChat = async () => {
+    setOpeningChat(true)
+    setChatError(null)
+    try {
+      const convo = await bookingService.openConversation(booking.id)
+      navigate(`/host/messages?conversationId=${convo.id}`)
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'No se pudo abrir la conversación')
+    } finally {
+      setOpeningChat(false)
+    }
+  }
 
   return (
     <div className="h-full overflow-y-auto">
@@ -115,6 +135,24 @@ export const ReservationDetailPanel = ({ booking, onClose, onUpdateStatus }: Res
           Marcar como completada
         </Button>
       )}
+
+      <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-700">
+        {chatError && (
+          <p role="alert" className="mb-2 text-xs text-red-600 dark:text-red-400">
+            {chatError}
+          </p>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          loading={openingChat}
+          onClick={handleOpenChat}
+        >
+          <MessageCircle className="h-4 w-4" />
+          Enviar mensaje al estudiante
+        </Button>
+      </div>
     </div>
   )
 }

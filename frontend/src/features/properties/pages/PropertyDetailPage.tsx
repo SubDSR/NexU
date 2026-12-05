@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { Link, useParams, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Flag, Building2 } from 'lucide-react'
 import { propertyService } from '../services/property.service'
 import { bookingService } from '@/features/bookings/services/booking.service'
 import { useAuth } from '@/core/auth/useAuth'
@@ -14,6 +14,7 @@ import { PropertyBookingCard } from '../components/PropertyBookingCard'
 import { PropertyHostInfo } from '../components/PropertyHostInfo'
 import { CheckoutModal } from '../components/CheckoutModal'
 import { SuccessModal } from '../components/SuccessModal'
+import { ReportPropertyModal } from '../components/ReportPropertyModal'
 import { Spinner } from '@/shared/components/ui/Spinner'
 import { Button } from '@/shared/components/ui/Button'
 import { Modal } from '@/shared/components/ui/Modal'
@@ -33,6 +34,15 @@ export const PropertyDetailPage = () => {
   const [bookingLoading, setBookingLoading] = useState(false)
   const [bookingError,   setBookingError]   = useState<string | null>(null)
   const [confirmedTotal, setConfirmedTotal] = useState(0)
+  const [reportOpen,     setReportOpen]     = useState(false)
+
+  const handleReportClick = () => {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+    setReportOpen(true)
+  }
 
   useEffect(() => {
     if (!id) return
@@ -70,8 +80,12 @@ export const PropertyDetailPage = () => {
       setConfirmedTotal(total)
       setCheckoutOpen(false)
       setSuccessOpen(true)
-    } catch {
-      setBookingError('No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo; no se realizó ningún cargo.')
+    } catch (err) {
+      setBookingError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo; no se realizó ningún cargo.'
+      )
     } finally {
       setBookingLoading(false)
     }
@@ -86,6 +100,7 @@ export const PropertyDetailPage = () => {
   if (!property) return null
 
   const isUnavailable = property.availabilityStatus === 'unavailable'
+  const isOwner = user?.id === property.hostId
 
   return (
     <div className="mx-auto max-w-7xl pb-28 lg:px-4 lg:py-6 lg:pb-8">
@@ -109,6 +124,18 @@ export const PropertyDetailPage = () => {
             <PropertyBasicInfo property={property} />
             <hr className="border-gray-100 dark:border-gray-800" />
             <PropertyHostInfo hostId={property.hostId} propertyId={property.id} />
+            {user?.id !== property.hostId && (
+              <div className="lg:hidden">
+                <button
+                  type="button"
+                  onClick={handleReportClick}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline dark:text-gray-400 dark:hover:text-gray-200"
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  Reportar anuncio
+                </button>
+              </div>
+            )}
             <hr className="border-gray-100 dark:border-gray-800" />
             <PropertyAmenities amenities={property.amenities} />
             <hr className="border-gray-100 dark:border-gray-800" />
@@ -119,7 +146,39 @@ export const PropertyDetailPage = () => {
             <PropertyReviews propertyId={property.id} />
           </div>
           <div className="hidden lg:block">
-            <PropertyBookingCard property={property} onBook={handleBook} />
+            {isOwner ? (
+              <div className="sticky top-24 rounded-2xl border border-primary/20 bg-primary-50/60 p-6 shadow-sm dark:border-primary/30 dark:bg-primary/10">
+                <div className="mb-3 flex items-center gap-2 text-primary">
+                  <Building2 className="h-5 w-5" />
+                  <h3 className="font-semibold text-gray-900 dark:text-white">Este es tu anuncio</h3>
+                </div>
+                <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
+                  Publicación activa por <span className="font-semibold text-gray-900 dark:text-white">{formatCurrency(property.pricePerMonth)}/mes</span>. No puedes reservar tu propia propiedad.
+                </p>
+                <div className="flex flex-col gap-2">
+                  <Link to="/host/properties">
+                    <Button className="w-full" size="md">Gestionar propiedades</Button>
+                  </Link>
+                  <Link to="/host/reservations">
+                    <Button variant="outline" className="w-full" size="md">Ver reservas recibidas</Button>
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <>
+                <PropertyBookingCard property={property} onBook={handleBook} />
+                <div className="mt-3 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={handleReportClick}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline dark:text-gray-400 dark:hover:text-gray-200"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    Reportar anuncio
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -127,12 +186,18 @@ export const PropertyDetailPage = () => {
       {/* Footer sticky — solo móvil. bottom-12 en <md para quedar sobre el bottom nav (h-12); md–lg no tiene bottom nav */}
       <div className="fixed bottom-12 md:bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-gray-200 bg-white px-5 py-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] dark:border-gray-700 dark:bg-gray-900 lg:hidden">
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">por mes</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{isOwner ? 'Tu anuncio' : 'por mes'}</p>
           <span className="text-xl font-bold text-gray-900 dark:text-white">{formatCurrency(property.pricePerMonth)}</span>
         </div>
-        <Button onClick={() => setMobileBookOpen(true)} disabled={isUnavailable}>
-          {isUnavailable ? 'No disponible' : 'Reservar ahora'}
-        </Button>
+        {isOwner ? (
+          <Link to="/host/properties">
+            <Button>Gestionar anuncio</Button>
+          </Link>
+        ) : (
+          <Button onClick={() => setMobileBookOpen(true)} disabled={isUnavailable}>
+            {isUnavailable ? 'No disponible' : 'Reservar ahora'}
+          </Button>
+        )}
       </div>
 
       {/* Selección de reserva en móvil — el usuario elige inicio, duración y residentes */}
@@ -151,6 +216,12 @@ export const PropertyDetailPage = () => {
           error={bookingError}
         />
       )}
+
+      <ReportPropertyModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        propertyId={property.id}
+      />
 
       <SuccessModal
         open={successOpen}

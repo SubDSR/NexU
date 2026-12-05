@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
-import { Home, Search, Sparkles, Heart, User } from 'lucide-react'
+import { Home, Search, Sparkles, Heart, User, MessageSquare } from 'lucide-react'
 import { useAuth } from '@/core/auth/useAuth'
+import { useUnreadNotifications } from '@/shared/hooks/useUnreadNotifications'
 import { cn } from '@/shared/utils/cn'
 
 const PUBLIC_LINKS = [
@@ -9,16 +10,17 @@ const PUBLIC_LINKS = [
   { to: '/recommendations', icon: Sparkles, label: 'Para ti' },
 ]
 
-const AUTH_LINKS = [
-  { to: '/account/favorites', icon: Heart, label: 'Guardados' },
-  { to: '/account/profile',   icon: User,  label: 'Cuenta' },
-]
-
 export const MobileBottomNav = () => {
   const { isAuthenticated } = useAuth()
+  const { unreadCount, unreadMessageCount } = useUnreadNotifications()
 
-  const links = isAuthenticated
-    ? [...PUBLIC_LINKS, ...AUTH_LINKS]
+  const links: { to: string; icon: typeof Home; label: string; badge?: number }[] = isAuthenticated
+    ? [
+        ...PUBLIC_LINKS,
+        { to: '/account/messages',  icon: MessageSquare, label: 'Mensajes',  badge: unreadMessageCount },
+        { to: '/account/favorites', icon: Heart,         label: 'Guardados' },
+        { to: '/account/profile',   icon: User,          label: 'Cuenta',    badge: unreadCount },
+      ]
     : [...PUBLIC_LINKS, { to: '/login', icon: User, label: 'Acceder' }]
 
   return (
@@ -27,22 +29,29 @@ export const MobileBottomNav = () => {
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <div className="flex h-12 items-stretch">
-        {links.map(({ to, icon: Icon, label }) => (
+        {links.map(({ to, icon: Icon, label, badge }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
               cn(
-                'flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors',
+                'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium transition-colors',
                 isActive ? 'text-primary' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Icon className={cn('h-5 w-5 transition-transform', isActive && 'scale-110')} />
-                <span>{label}</span>
+                <span className="relative">
+                  <Icon className={cn('h-5 w-5 transition-transform', isActive && 'scale-110')} />
+                  {badge !== undefined && badge > 0 && (
+                    <span className="absolute -right-1.5 -top-1 flex h-3.5 min-w-[0.875rem] items-center justify-center rounded-full bg-primary px-0.5 text-[9px] font-bold text-white">
+                      {badge > 9 ? '9+' : badge}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate">{label}</span>
               </>
             )}
           </NavLink>

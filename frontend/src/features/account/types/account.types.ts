@@ -28,7 +28,13 @@ export interface PersonalInfoPayload {
   phone: string
 }
 
-export type NotificationType = 'new_booking' | 'booking_confirmed' | 'new_review' | 'checkin_reminder'
+export type NotificationType =
+  | 'new_booking'
+  | 'booking_confirmed'
+  | 'booking_cancelled'
+  | 'new_review'
+  | 'checkin_reminder'
+  | 'new_message'
 
 export interface Notification {
   id: number

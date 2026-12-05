@@ -6,7 +6,7 @@ from app.core.exceptions import unauthorized, forbidden
 from app.repositories.base import (
     UserRepository, PropertyRepository, BookingRepository,
     ReviewRepository, NotificationRepository, ConversationRepository, AmenityRepository,
-    ConnectionRequestRepository, FavoriteRepository, VerificationRepository,
+    ConnectionRequestRepository, FavoriteRepository, VerificationRepository, ReportRepository,
 )
 from app.services.storage import StorageRepository
 
@@ -73,6 +73,10 @@ def get_favorite_repo(request: Request) -> FavoriteRepository:
 
 def get_verification_repo(request: Request) -> VerificationRepository:
     return request.app.state.verification_repo  # type: ignore[no-any-return]
+
+
+def get_report_repo(request: Request) -> ReportRepository:
+    return request.app.state.report_repo  # type: ignore[no-any-return]
 
 
 def require_admin(

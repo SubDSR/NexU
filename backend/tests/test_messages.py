@@ -83,3 +83,17 @@ class TestSendMessage:
         r = client.post("/api/v1/conversations/9999/messages",
                         json={"senderId": 1, "text": "texto"}, headers=tenant_headers)
         assert r.status_code == 404
+
+    def test_send_message_notifies_recipient(
+        self, client: TestClient, tenant_headers: dict, host_headers: dict,
+    ):
+        before = client.get("/api/v1/users/2/notifications", headers=host_headers).json()
+        r = client.post(
+            "/api/v1/conversations/1/messages",
+            json={"senderId": 1, "text": "Notificación de prueba para el propietario"},
+            headers=tenant_headers,
+        )
+        assert r.status_code == 201
+        after = client.get("/api/v1/users/2/notifications", headers=host_headers).json()
+        assert len(after) > len(before)
+        assert any(n["type"] == "new_message" and "Notificación de prueba" in n["message"] for n in after)

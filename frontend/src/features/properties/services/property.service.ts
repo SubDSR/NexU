@@ -59,4 +59,11 @@ export const propertyService = {
     if (!res.ok) throw new Error(`Upload failed: ${res.status}`)
     return res.json() as Promise<{ urls: string[] }>
   },
+
+  report: async (propertyId: number, payload: { reason: string; details?: string }): Promise<void> => {
+    await apiRequest<void>(`/properties/${propertyId}/report`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
 }

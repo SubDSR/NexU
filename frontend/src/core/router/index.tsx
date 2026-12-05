@@ -39,6 +39,7 @@ import { HostReviewsPage } from '@/features/reviews/pages/HostReviewsPage'
 import { NewPropertyWizard } from '@/features/host/wizard/NewPropertyWizard'
 import { TermsPage } from '@/features/legal/pages/TermsPage'
 import { PrivacyPage } from '@/features/legal/pages/PrivacyPage'
+import { HelpCenterPage } from '@/features/legal/pages/HelpCenterPage'
 import { PilotMetricsPage } from '@/features/metrics/pages/PilotMetricsPage'
 import { HostVerificationPage } from '@/features/verification/pages/HostVerificationPage'
 import { AdminVerificationsPage } from '@/features/verification/pages/AdminVerificationsPage'
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
       { path: 'login', element: <LoginPage /> },
       { path: 'terms', element: <TermsPage /> },
       { path: 'privacy', element: <PrivacyPage /> },
+      { path: 'help', element: <HelpCenterPage /> },
       { path: 'register', element: <RegisterPage /> },
       {
         path: 'onboarding/preferencias',
@@ -120,6 +122,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HostDashboardPage /> },
       { path: 'properties', element: <HostPropertiesPage /> },
       { path: 'reservations', element: <HostReservationsPage /> },
+      { path: 'messages', element: <MessagesPage /> },
       { path: 'reviews', element: <HostReviewsPage /> },
       { path: 'metrics', element: <PilotMetricsPage /> },
       { path: 'verification', element: <HostVerificationPage /> },

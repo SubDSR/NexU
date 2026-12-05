@@ -1,10 +1,15 @@
 from __future__ import annotations
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from app.services.pricing import booking_amounts
-from app.repositories.base import BookingRepository, PropertyRepository, UserRepository, NotificationRepository
+from app.services.user import build_conversation_response
+from app.repositories.base import (
+    BookingRepository, PropertyRepository, UserRepository, NotificationRepository, ConversationRepository,
+)
 from app.models.booking import Booking
+from app.models.conversation import Conversation, Message
 from app.models.notification import Notification
 from app.schemas.booking import BookingResponse, CreateBookingRequest
+from app.schemas.review import ConversationResponse
 from app.core.exceptions import not_found, bad_request, forbidden
 
 _VALID_STATUSES = {"pending", "confirmed", "completed", "cancelled"}
@@ -66,11 +71,13 @@ class BookingService:
         property_repo: PropertyRepository | None = None,
         user_repo: UserRepository | None = None,
         notif_repo: NotificationRepository | None = None,
+        convo_repo: ConversationRepository | None = None,
     ) -> None:
         self._bookings = booking_repo
         self._properties = property_repo
         self._users = user_repo
         self._notifs = notif_repo
+        self._convos = convo_repo
 
     def _notify(self, user_id: int, type_: str, title: str, message: str) -> None:
         if self._notifs is None:
@@ -149,3 +156,47 @@ class BookingService:
         if status == "confirmed" and user_id == booking.host_id:
             self._notify(booking.tenant_id, "booking_confirmed", "Reserva confirmada",
                          "El propietario confirmó tu reserva.")
+        elif status == "cancelled" and user_id == booking.host_id:
+            self._notify(booking.tenant_id, "booking_cancelled", "Reserva rechazada",
+                         "El propietario rechazó tu solicitud de reserva.")
+
+    def open_conversation(self, booking_id: int, user_id: int) -> ConversationResponse:
+        """Abre o reutiliza el hilo de chat asociado a una reserva entre estudiante y propietario."""
+        booking = self._bookings.get_by_id(booking_id)
+        if booking is None:
+            raise not_found("Booking", booking_id)
+        if user_id not in (booking.host_id, booking.tenant_id):
+            raise forbidden("No tienes acceso a esta reserva")
+        if self._convos is None or self._users is None:
+            raise bad_request("Servicio de mensajería no disponible")
+
+        existing = next(
+            (
+                c for c in self._convos.get_by_user_id(user_id)
+                if c.property_id == booking.property_id
+                and set(c.participants) == {booking.tenant_id, booking.host_id}
+            ),
+            None,
+        )
+        if existing is None:
+            now = datetime.now(timezone.utc).isoformat()
+            initial_messages: list[Message] = []
+            if booking.guest_message and booking.guest_message.strip():
+                initial_messages.append(
+                    Message(
+                        id=self._convos.next_message_id(),
+                        sender_id=booking.tenant_id,
+                        text=booking.guest_message.strip(),
+                        created_at=now,
+                    )
+                )
+            existing = self._convos.create(
+                Conversation(
+                    id=self._convos.next_id(),
+                    participants=[booking.tenant_id, booking.host_id],
+                    property_id=booking.property_id,
+                    messages=initial_messages,
+                    last_message_at=now,
+                )
+            )
+        return build_conversation_response(existing, self._users, self._properties, self._bookings)

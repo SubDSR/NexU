@@ -126,3 +126,31 @@ class TestUpdateBookingStatus:
     def test_update_requires_auth(self, client: TestClient):
         r = client.patch("/api/v1/bookings/1/status", json={"status": "cancelled"})
         assert r.status_code == 401
+
+
+class TestBookingConversation:
+    def test_open_conversation_requires_auth(self, client: TestClient):
+        r = client.post("/api/v1/bookings/1/conversation")
+        assert r.status_code == 401
+
+    def test_open_conversation_nonexistent_returns_404(self, client: TestClient, host_headers: dict):
+        r = client.post("/api/v1/bookings/99999/conversation", headers=host_headers)
+        assert r.status_code == 404
+
+    def test_host_and_tenant_open_same_conversation(
+        self, client: TestClient, tenant_headers: dict, host_headers: dict,
+    ):
+        payload = {**NEW_BOOKING_PAYLOAD, "guestMessage": "Hola, ¿puedo visitar el cuarto?"}
+        created = client.post("/api/v1/bookings", json=payload, headers=tenant_headers)
+        assert created.status_code == 201
+        booking_id = created.json()["id"]
+
+        r_host = client.post(f"/api/v1/bookings/{booking_id}/conversation", headers=host_headers)
+        assert r_host.status_code == 200
+        convo = r_host.json()
+        assert convo["propertyId"] == payload["propertyId"]
+        assert set(convo["participants"]) == {payload["tenantId"], payload["hostId"]}
+
+        r_tenant = client.post(f"/api/v1/bookings/{booking_id}/conversation", headers=tenant_headers)
+        assert r_tenant.status_code == 200
+        assert r_tenant.json()["id"] == convo["id"]

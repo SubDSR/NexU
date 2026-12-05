@@ -1,6 +1,7 @@
 from __future__ import annotations
 from app.repositories.base import UserRepository, NotificationRepository, ConversationRepository, PropertyRepository, BookingRepository
 from app.models.user import LifestylePreferences
+from app.models.notification import Notification
 from app.services.contact_guard import mask_contact
 from app.schemas.user import PublicUserResponse, AuthUserResponse, LifestylePreferencesSchema, ProfileUpdateRequest, PersonalInfoUpdateRequest, PreferencesUpdateRequest
 from app.schemas.review import NotificationResponse, ConversationResponse, MessageResponse, SendMessageRequest, ParticipantInfo
@@ -8,6 +9,73 @@ from app.models.conversation import Conversation, Message
 from app.core.exceptions import not_found, conflict, forbidden, bad_request
 from app.services.auth import _to_auth_user
 from datetime import datetime, timezone
+
+
+def is_contact_unlocked(
+    convo: Conversation,
+    property_repo: PropertyRepository | None,
+    booking_repo: BookingRepository | None,
+) -> bool:
+    """Los contactos se muestran solo si no es un chat de propiedad (roommates) o si hay
+    una reserva confirmada/completada entre los dos participantes para esa propiedad."""
+    if convo.property_id is None:
+        return True
+    if property_repo is None or booking_repo is None:
+        return False
+    prop = property_repo.get_by_id(convo.property_id)
+    if prop is None or prop.host_id not in convo.participants:
+        return False
+    tenants = [p for p in convo.participants if p != prop.host_id]
+    return any(
+        b.property_id == convo.property_id and b.host_id == prop.host_id
+        and b.status in ("confirmed", "completed")
+        for t in tenants for b in booking_repo.get_by_tenant_id(t)
+    )
+
+
+def build_conversation_response(
+    convo: Conversation,
+    user_repo: UserRepository,
+    property_repo: PropertyRepository | None = None,
+    booking_repo: BookingRepository | None = None,
+) -> ConversationResponse:
+    """Construye la respuesta de conversación aplicando máscara de contacto si corresponde."""
+    prop_title: str | None = None
+    if property_repo is not None and convo.property_id is not None:
+        prop = property_repo.get_by_id(convo.property_id)
+        if prop is not None:
+            prop_title = prop.title
+
+    participants_info: list[ParticipantInfo] = []
+    for pid in convo.participants:
+        u = user_repo.get_by_id(pid)
+        if u is not None:
+            participants_info.append(ParticipantInfo(
+                id=u.id,
+                first_name=u.first_name,
+                last_name=u.last_name,
+                avatar_url=u.avatar_url,
+            ))
+
+    unlocked = is_contact_unlocked(convo, property_repo, booking_repo)
+    return ConversationResponse(
+        id=convo.id,
+        participants=convo.participants,
+        participants_info=participants_info,
+        property_id=convo.property_id,
+        property_title=prop_title,
+        messages=[
+            MessageResponse(
+                id=m.id,
+                sender_id=m.sender_id,
+                text=m.text if unlocked else mask_contact(m.text),
+                created_at=m.created_at,
+            )
+            for m in convo.messages
+        ],
+        last_message_at=convo.last_message_at,
+        contact_protected=not unlocked,
+    )
 
 
 class UserService:
@@ -35,21 +103,25 @@ class UserService:
         )
 
     def _contact_unlocked(self, convo: Conversation) -> bool:
-        """Los contactos se muestran solo si no es un chat de propiedad (roommates) o si hay
-        una reserva confirmada/completada entre los dos participantes para esa propiedad."""
-        if convo.property_id is None:
-            return True
-        if self._properties is None or self._bookings is None:
-            return False
-        prop = self._properties.get_by_id(convo.property_id)
-        if prop is None or prop.host_id not in convo.participants:
-            return False
-        tenants = [p for p in convo.participants if p != prop.host_id]
-        return any(
-            b.property_id == convo.property_id and b.host_id == prop.host_id
-            and b.status in ("confirmed", "completed")
-            for t in tenants for b in self._bookings.get_by_tenant_id(t)
-        )
+        return is_contact_unlocked(convo, self._properties, self._bookings)
+
+    def _notify_message(self, recipient_ids: list[int], sender_id: int, title: str, text: str) -> None:
+        sender = self._users.get_by_id(sender_id)
+        sender_name = sender.first_name if sender is not None else "Un usuario"
+        preview = text if len(text) <= 90 else f"{text[:87]}..."
+        now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+        for rid in recipient_ids:
+            if rid == sender_id:
+                continue
+            self._notifs.create(Notification(
+                id=self._notifs.next_id(),
+                user_id=rid,
+                type="new_message",
+                title=title,
+                message=f"{sender_name}: {preview}",
+                read=False,
+                created_at=now,
+            ))
 
     def update_profile(self, user_id: int, req: ProfileUpdateRequest) -> AuthUserResponse:
         user = self._users.update_profile(user_id, req.first_name, req.last_name, req.phone, req.bio)
@@ -106,41 +178,10 @@ class UserService:
 
     def get_conversations(self, user_id: int) -> list[ConversationResponse]:
         convos = self._convos.get_by_user_id(user_id)
-        result = []
-        for c in convos:
-            prop_title: str | None = None
-            if self._properties is not None and c.property_id is not None:
-                prop = self._properties.get_by_id(c.property_id)
-                if prop is not None:
-                    prop_title = prop.title
-
-            participants_info: list[ParticipantInfo] = []
-            for pid in c.participants:
-                u = self._users.get_by_id(pid)
-                if u is not None:
-                    participants_info.append(ParticipantInfo(
-                        id=u.id,
-                        first_name=u.first_name,
-                        last_name=u.last_name,
-                        avatar_url=u.avatar_url,
-                    ))
-
-            unlocked = self._contact_unlocked(c)
-            result.append(ConversationResponse(
-                id=c.id,
-                participants=c.participants,
-                participants_info=participants_info,
-                property_id=c.property_id,
-                property_title=prop_title,
-                messages=[
-                    MessageResponse(id=m.id, sender_id=m.sender_id,
-                                    text=m.text if unlocked else mask_contact(m.text), created_at=m.created_at)
-                    for m in c.messages
-                ],
-                last_message_at=c.last_message_at,
-                contact_protected=not unlocked,
-            ))
-        return result
+        return [
+            build_conversation_response(c, self._users, self._properties, self._bookings)
+            for c in convos
+        ]
 
     def send_message(self, conversation_id: int, req: SendMessageRequest, user_id: int) -> MessageResponse:
         convo = self._convos.get_by_id(conversation_id)
@@ -158,7 +199,9 @@ class UserService:
             created_at=now,
         )
         self._convos.add_message(conversation_id, msg)
-        shown = msg.text if self._contact_unlocked(convo) else mask_contact(msg.text)
+        unlocked = self._contact_unlocked(convo)
+        shown = msg.text if unlocked else mask_contact(msg.text)
+        self._notify_message(convo.participants, user_id, "Nuevo mensaje", shown)
         return MessageResponse(id=msg.id, sender_id=msg.sender_id, text=shown, created_at=msg.created_at)
 
     def contact_host(self, property_id: int, user_id: int, text: str) -> ConversationResponse:
@@ -187,4 +230,7 @@ class UserService:
                 id=convo_id, participants=[user_id, prop.host_id], property_id=property_id,
                 messages=[msg], last_message_at=now,
             ))
-        return next(c for c in self.get_conversations(user_id) if c.id == convo_id)
+        convo = next(c for c in self._convos.get_by_user_id(user_id) if c.id == convo_id)
+        shown = msg.text if self._contact_unlocked(convo) else mask_contact(msg.text)
+        self._notify_message([prop.host_id], user_id, "Nuevo mensaje de estudiante", shown)
+        return build_conversation_response(convo, self._users, self._properties, self._bookings)
